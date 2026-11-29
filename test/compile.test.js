@@ -528,6 +528,43 @@ test("let defines a hidden helper, in a file and in a component", () => {
   assert.match(r.errors[0].message, /'let' needs a definition/);
 });
 
+test("Desmos's subscript form a_{1} keeps its subscript", () => {
+  assert.equal(ok("a_{1} = 2\nb = a_{12} + a_{xy}"), "a_1 = 2;\nb = a_12 + a_xy;");
+});
+
+test("local in a folder is a hidden helper named after its folder", () => {
+  const src = 'folder "Sphere body" {\n  local R = 140\n  P = (R, 1) label "${R}"\n}\nfolder "Seams" {\n  local R = 160\n  Q = (R, 2)\n}\nS = (R, 3)';
+  const out = compile(src, { defaultSettings: {}, watermark: false });
+  assert.deepEqual(out.errors, []);
+  assert.match(out.tmc, /R_spherebody = 140 @\{ hidden: true \}/);
+  assert.match(out.tmc, /P = \(R_spherebody, 1\) @\{ label: @\{ text: "\$\{R_spherebody\}" \} \}/);
+  assert.match(out.tmc, /R_seams = 160/);
+  assert.match(out.tmc, /Q = \(R_seams, 2\)/);
+  assert.match(out.tmc, /S = \(R, 3\)/); // outside, R is just R
+  const errs = (s) => compile(s, { defaultSettings: {}, watermark: false }).errors.map((e) => e.message);
+  assert.match(errs("local R = 1")[0], /must be inside a folder/);
+  assert.match(errs("component C(A) {\n  local k = 1\n  A\n}")[0], /'local' is for folders/);
+  assert.match(errs('folder "a" {\n  local R = 1\n  local R = 2\n}')[0], /already a local of this folder/);
+  // Two folders with the same name still get different names.
+  assert.match(compile('folder "a" {\n  local R = 1\n}\nfolder "a" {\n  local R = 2\n}', { defaultSettings: {}, watermark: false }).tmc, /R_a2 = 2/);
+});
+
+test("&&, ||, ! (and, or, not) become 0/1 indicators Desmos accepts", () => {
+  const c = (src) => ok(src).split("\n").at(-1);
+  assert.equal(c("v = if a > 0 && b > 0 then 1 else 0"), "v = {{a > 0: 1, 0} * {b > 0: 1, 0} = 1: 1, 0};");
+  assert.equal(c("v = if a > 0 || b > 5 then 1 else 0"), "v = {sign({a > 0: 1, 0} + {b > 5: 1, 0}) = 1: 1, 0};");
+  assert.equal(c("v = if !(a > 0) then 1 else 0"), "v = {(1 - {a > 0: 1, 0}) = 1: 1, 0};");
+  assert.equal(c("v = if a > 0 and not (b > 5 or a = 3) then 1 else 0"),
+    "v = {{a > 0: 1, 0} * (1 - sign({b > 5: 1, 0} + {a = 3: 1, 0})) = 1: 1, 0};");
+  assert.equal(c("v = if !d then 1 else 0"), "v = {(1 - {d = 0: 0, 1}) = 1: 1, 0};");
+  assert.equal(c("y = x {x > 0 && x < 2}"), "y = {{x > 0: 1, 0} * {x < 2: 1, 0} = 1: x};");
+  assert.equal(c("L = [1 ... 9]\nM = L[L > 2 && L < 6]"), "M = L[{L > 2: 1, 0} * {L < 6: 1, 0} = 1];");
+  // Not logic: factorial, two absolute values, plain comparisons.
+  assert.equal(c("v = 3! + 1"), "v = 3! + 1;");
+  assert.equal(c("v = if |a||b| > 1 then 1 else 0"), "v = {|a| * |b| > 1: 1, 0};");
+  assert.equal(c("v = if a > 0 then 1 else 0"), "v = {a > 0: 1, 0};");
+});
+
 test("a name defined twice is an error; graph variables are not", () => {
   const errs = (src) => compile(src, { defaultSettings: {}, watermark: false }).errors.map((e) => `${e.line}: ${e.message}`);
   assert.deepEqual(errs('folder "a" {\n  let R = 2\n}\nfolder "b" {\n  let R = 3\n}'),

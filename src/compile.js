@@ -7,6 +7,8 @@ import { lowerEnums } from "./enums.js";
 import { lowerMacros, lowerWhiles } from "./macros.js";
 import { specializeLoops } from "./specialize.js";
 import { lowerLambdas } from "./lambdas.js";
+import { scopeLocals } from "./locals.js";
+import { rewriteLogic } from "./logic.js";
 import { rewriteDoubleInequality, rewriteRedefinition, rewriteSegments, functionDefs, rewriteRestrictions, bracketComprehensions, checkCalls, checkDefinitions } from "./rewrite.js";
 import { fnv1a } from "./meta.js";
 import { lowerConditionals, isConditionalHeader } from "./conditionals.js";
@@ -524,8 +526,10 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
   const errors = [], warnings = [];
   const parse = (text) => {
     const sts = toStatements(text);
+    for (const st of sts) st.text = st.src = unicodeToTmc(st.text); // θ -> theta, ≤ -> <= (not inside strings)
+    // `local R = ...` in a folder: renamed per folder and made a `let` (see src/locals.js).
+    scopeLocals(sts, errors);
     for (const st of sts) {
-      st.text = st.src = unicodeToTmc(st.text); // θ -> theta, ≤ -> <= (not inside strings)
       // `let P = ...`: a helper that other lines use, never drawn. It compiles as `P = ... . hidden`;
       // st.src keeps the `let`, so From graph gives it back.
       const lm = /^let\s+(?=[A-Za-z])/.exec(st.text);
@@ -779,6 +783,7 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
       errors.push({ line, message: `Style word '${stray[1]}' is inside the math; start the style tail with '.' (e.g. '. ${stray[1]} ...')` });
     }
     math = rewriteRestrictions(math).math;
+    math = rewriteLogic(math); // &&, ||, ! (and, or, not) become 0/1 indicators
     math = bracketComprehensions(math);
     const segs = rewriteSegments(math);
     if (segs.error) errors.push({ line, message: segs.error });

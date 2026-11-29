@@ -182,6 +182,7 @@ export function rewriteRestrictions(math) {
     const inner = s.slice(open + 1, -1);
     const before = s.slice(0, open).trimEnd();
     if (hasTopColon(inner) || !/[\w)\]}.]$/.test(before)) break; // a piecewise value, not a restriction
+    if (/[A-Za-z]_$/.test(before) && /^[A-Za-z0-9]+$/.test(inner)) break; // a subscript, a_{xy}
     conds.unshift(inner.trim());
     s = before;
   }
