@@ -100,10 +100,10 @@ In `std/nested_lists` create a list of lists with `new NestedList(size, initFunc
 
 ### std/mvc: Multivariable Calculus Operations in 2 Dimensions
 
-In `std/mvc`, contains Components `Jac`, `Grad`, and `DivCurl`. Use `Jac` and `DivCurl` on functions taking points and returning points. 
-`Jac(f) as jac; jac.jac(x, y, i, j)` then takes x and y and multiplies the jacobian matrix with (i, j). 
+In `std/mvc` contains components `Jac`, `Grad`, and `DivCurl`. Use `Jac` and `DivCurl` on functions taking points and returning points. 
+`Jac(f) as jac; jac.jac(x, y, i, j)` then takes x and y and multiplies the Jacobian matrix by (i, j). 
 After running `DivCurl(f) as dc` call `dc.div(x, y)` and `dc.curl(x, y)` to get scalar divergence and curl of f at x and y.
-Running  `Grad(f) as grad` allows running `grad.grad(x, y)` returning vector gradient at position (x, y) of f.
+Running `Grad(f) as grad` allows running `grad.grad(x, y)` returning vector gradient at position (x, y) of f.
 
 ## The Library panel
 
