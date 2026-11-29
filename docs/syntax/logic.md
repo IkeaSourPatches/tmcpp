@@ -10,6 +10,10 @@ Use `if condition then value else fallback` wherever you need a piecewise value 
 An inline `if` needs both arms. Chain alternatives with `else if`, or use parentheses
 to put a conditional inside a larger expression.
 
+### `&&`, `||` and `!`
+
+Conditions can combine with `&&` (or `and`), `||` (or `or`) and `!` (or `not`), with parentheses for grouping: `if a > 0 && !(b > 5 || done) then ...`. They work in `if`, in `{cond: value}`, in restrictions (`y = x {x > 0 && x < 2}`) and in list filters (`L[L > 2 && L < 6]`). Desmos has no such operators, so each condition becomes a 0/1 indicator compared with 1: `a > 0 && b > 0` is `{a > 0: 1, 0} * {b > 0: 1, 0} = 1`, `||` adds and takes `sign(...)`, `!` is `1 - ...`. A plain value like `done` counts as true when it isn't 0. `n!` is still a factorial and `|a||b|` still two absolute values.
+
 ```js
 y = if x < 0 then -x else if x < 2 then x else 2
 (0, 0) . click(if m = 0 then m -> 1 else m -> 0)

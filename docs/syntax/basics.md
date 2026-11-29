@@ -56,6 +56,21 @@ segment(A, B)  #blue width 3
 mid . point 10
 ```
 
+
+### Folder-local helpers with `local`
+
+`local R = 140` inside a folder is a `let` that only that folder can see. It is renamed after the folder (`R` in `folder "Sphere body"` becomes `R_spherebody`, `${R}` in labels included), so several folders can each have their own `R`, `I`, `u` without Desmos seeing one name defined twice. Outside the folder, `R` means a plain `R` again. Two folders both called "a" give `R_a` and `R_a2`. `local` outside a folder is an error (use `let`), and so is `local` in a component, whose names are already local to each instance.
+
+```
+folder "Sphere body" {
+  local R = 140
+  local I = [1 ... R*R]
+}
+folder "Seams" {
+  local R = 160        // a different R
+}
+```
+
 ## Math
 
 Math is TMC math with a few conveniences.
