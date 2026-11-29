@@ -2,7 +2,7 @@ node_modules/
 tools/_*
 __pycache__/
 extension/dist/
-
+logo-concepts/
 vscode/dist/
 *.vsix
 release/

@@ -96,7 +96,7 @@ In `std/orbits`, `period(a,mu)` uses consistent units of length and time and `pe
 
 ### std/nested_lists: Nested Lists
 
-In `std/nested_lists` create a list of lists with `new NestedList(size, initFuncion(x)) as name` and access elements with `name.list_1[1]`.
+In `std/nested_lists` create a list of lists with `new NestedList(size, initFunction(x)) as name` and access elements with `name.list_1[1]`.
 
 
 ## The Library panel
