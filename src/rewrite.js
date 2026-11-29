@@ -182,6 +182,7 @@ export function rewriteRestrictions(math) {
     const inner = s.slice(open + 1, -1);
     const before = s.slice(0, open).trimEnd();
     if (hasTopColon(inner) || !/[\w)\]}.]$/.test(before)) break; // a piecewise value, not a restriction
+    if (/[A-Za-z]_$/.test(before) && /^[A-Za-z0-9]+$/.test(inner)) break; // a subscript, a_{xy}
     conds.unshift(inner.trim());
     s = before;
   }
@@ -285,6 +286,28 @@ export function checkCalls(lines) {
       const got = splitArgs(body.slice(open + 1, close)).length, want = arity.get(name);
       if (got !== want) problems.push({ index, message: `${name} takes ${want} argument${want === 1 ? "" : "s"}, but this call gives ${got}` });
     }
+  });
+  return problems;
+}
+
+/**
+ * Names defined more than once. Desmos rejects every definition of such a name ("You've defined
+ * 'R' in more than one place"), and everything that uses it breaks too, so one duplicate can
+ * blank a whole graph. x, y, r and theta are graph variables (y = x and y = 2x are two curves).
+ * lines: the TMC statements. Returns [{ index, name, first }] for each repeat, with first the
+ * index of the first definition.
+ */
+export function checkDefinitions(lines) {
+  const head = new RegExp(`^\\s*(${NAME})\\s*(?:\\([^()]*\\))?\\s*=(?!=)`);
+  const graphVars = new Set(["x", "y", "r", "theta"]);
+  const seen = new Map(), problems = [];
+  lines.forEach((l, index) => {
+    const m = l.match(head);
+    if (!m) return;
+    const name = m[1].replace(/[{}]/g, "");
+    if (graphVars.has(name)) return;
+    if (seen.has(name)) problems.push({ index, name, first: seen.get(name) });
+    else seen.set(name, index);
   });
   return problems;
 }

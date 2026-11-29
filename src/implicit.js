@@ -44,7 +44,8 @@ export function desmosName(name, isCall = false) {
   return rest ? `${name[0]}_${rest}` : name[0];
 }
 
-const TOKEN = /"(?:[^"\\]|\\.)*"|\.\.\.|\d+(?:\.\d+)?|\.\d+|[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*|\s+|./g;
+// A_{12}, Desmos's own subscript form, is one name (read as A_12).
+const TOKEN = /"(?:[^"\\]|\\.)*"|\.\.\.|\d+(?:\.\d+)?|\.\d+|[A-Za-z](?:_\{[A-Za-z0-9]+\}|[A-Za-z0-9_]*)(?:\.[A-Za-z][A-Za-z0-9_]*)*|\s+|./g;
 
 const kind = (t) =>
   /^"/.test(t) ? "str" :
@@ -62,7 +63,8 @@ export function desmosNames(math, seen = null) {
     // Only the head of a dotted name (P.x, L.random) is a variable; and nothing right after a dot.
     let j = out.length - 1; while (j >= 0 && /\s/.test(out[j])) j--;
     if (out[j] === ".") { out += t; continue; }
-    const [head, ...props] = t.split(".");
+    const [braced, ...props] = t.split(".");
+    const head = braced.replace(/_\{([A-Za-z0-9]+)\}$/, "_$1");
     let k = i + 1; while (k < toks.length && /^\s+$/.test(toks[k])) k++;
     const isCall = !props.length && toks[k] === "(";
     const name = desmosName(head, isCall);
