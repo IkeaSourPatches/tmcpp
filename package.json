@@ -1,6 +1,6 @@
 {
   "name": "@ikeasourpatches/tmcpp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "TMC with Classes: a preprocessor for DesModder's Text Mode for Desmos, with classes, one-word styles, components, conditionals, actions and libraries. Includes a CLI that compiles, checks and previews, and an MCP server for AI apps.",
   "keywords": [
     "desmos",
@@ -48,6 +48,7 @@
     "build:ext": "node tools/build-ext.js",
     "build:std": "node tools/build-std.js",
     "build:docs": "node tools/syntax-contents.js",
+    "dev": "node tools/dev.js",
     "build:vscode": "node tools/build-vscode.js",
     "pack": "node tools/pack.js",
     "preview": "node tools/preview.js"

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TMC with Classes (TMC++)",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Write Desmos graphs in TMC++ (DesModder Text Mode with classes), compile them live, and let an AI app load graphs through tmcpp mcp.",
   "content_scripts": [
     {

@@ -35,79 +35,21 @@ The store API can only update an item that already exists, so the first version 
 
 ## Publishing from CI
 
-This is a draft of `.github/workflows/release.yml`. Copy it there yourself, then add the secrets in the repository's **Settings > Secrets and variables > Actions**:
+Copy the workflow into `.github/workflows/`, then add the secrets in the repository's **Settings > Secrets and variables > Actions**:
 
 | Secret | Where it comes from |
 | --- | --- |
-| `NPM_TOKEN` | npmjs.com > Access Tokens, a granular token that can publish `@ikeasourpatches/tmcpp` |
+| `NPM_TOKEN` | npmjs.com > Access Tokens, a granular token that can publish `@ikeasourpatches/tmcpp`, with **Bypass two-factor authentication** ticked so CI can publish without a code |
 | `VSCE_PAT` | an Azure DevOps personal access token with Marketplace > Manage, for publisher `IkeaSourPatches` |
 | `OVSX_PAT` | open-vsx.org > Settings > Access Tokens |
-| `CWS_EXTENSION_ID` | the store item's ID |
+| `CWS_EXTENSION_ID` | `nhnlifghhhlmngmkmcgmhedacocnfhkn`, the item's ID (public, from its store link) |
 | `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` | a Google Cloud OAuth client with the Chrome Web Store API enabled; follow https://developer.chrome.com/docs/webstore/using-api |
 | `CWS_PUBLISHER_ID` | your publisher ID from the dashboard's Account page (newer versions of the upload tool ask for it) |
 
-```yaml
-name: Release
+The workflow is [`docs/release-workflow.yml`](release-workflow.yml). Copy it into place:
 
-on:
-  release:
-    types: [published]
-
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write   # attach the zip and .vsix to the release
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          registry-url: https://registry.npmjs.org
-      - run: npm ci
-      - run: npm test
-      - name: Versions match the tag
-        run: |
-          v="${GITHUB_REF_NAME#v}"
-          for f in package.json extension/manifest.json vscode/package.json; do
-            test "$(node -p "require('./$f').version")" = "$v" || { echo "$f is not $v"; exit 1; }
-          done
-      - name: Build the extensions
-        run: |
-          npm run pack
-          npm run build:vscode
-          cd vscode && npx --yes @vscode/vsce package
-
-      - name: npm
-        run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: VS Code Marketplace and Open VSX
-        working-directory: vscode
-        run: |
-          npx --yes @vscode/vsce publish --packagePath tmcpp-${GITHUB_REF_NAME#v}.vsix
-          npx --yes ovsx publish tmcpp-${GITHUB_REF_NAME#v}.vsix
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-
-      - name: Chrome Web Store (uploads, then submits for review)
-        run: |
-          npx --yes chrome-webstore-upload-cli upload --source release/tmcpp-extension-${GITHUB_REF_NAME#v}.zip
-          npx --yes chrome-webstore-upload-cli publish
-        env:
-          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
-          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
-
-      - name: Attach the builds to the release
-        run: gh release upload "$GITHUB_REF_NAME" release/*.zip vscode/*.vsix --clobber
-        env:
-          GH_TOKEN: ${{ github.token }}
+```powershell
+Copy-Item docs\release-workflow.yml .github\workflows\release.yml
 ```
 
 Each store rejects a version it already has, so a failed run is rerun after fixing, not by publishing the same version twice. A Chrome Web Store update still goes through review; the new version reaches users once it's approved.

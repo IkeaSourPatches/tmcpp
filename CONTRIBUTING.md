@@ -16,6 +16,7 @@ npm test                       # compiler, parser, round-trip and std library te
 node src/cli.js check file.tmcpp # compile and validate with DesModder's own parser
 npm run build:ext              # the browser extension (extension/dist)
 npm run build:vscode           # the VS Code extension (vscode/dist)
+npm run dev                    # rebuild both extensions on every change (then reload them)
 node src/cli.js mcp            # the MCP server, for trying tools by hand
 ```
 

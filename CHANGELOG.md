@@ -1,12 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-11-29)
+
+Everything since v3 shipped: loops in components, macros in libraries, two new built-in libraries, and a round of compiler fixes.
 
 ### Added
 
+- **Two new built-in libraries,** both by HonestlyFranklySpeaking: `std/mvc` (gradients, Jacobian–vector products, divergence and curl, for functions of x and y) and `std/nested_lists` (`NestedList`, a component of numbered inner lists built from a function).
 - **Libraries can define macros.** A library's `macro` comes in like a component (`Glow(...)`, `g.Glow(...)`, `import { Glow }`), with the library's own names inside it, and is left out when unused. From graph gives each use back as written.
 - **A component's for loop can count over a parameter.** `component Row(n) { for i in [1...n] { ... } }` with `new Row(4) as r`: each different number gets its own copy of the component (`src/specialize.js`), nested components included. A slider, variable, `abstract` parameter or list instance there is one clear error.
 - **Ranges take arithmetic on numbers:** `for i in [1...2*3]`.
+- **`npm run dev`** rebuilds the browser and VS Code extensions (and the built-in libraries) whenever a file changes, for working from a checkout.
 
 ### Docs
 
