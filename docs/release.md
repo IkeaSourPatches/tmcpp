@@ -35,13 +35,18 @@ The store API can only update an item that already exists, so the first version 
 
 ## Publishing from CI
 
-Copy the workflow into `.github/workflows/`, then add the secrets in the repository's **Settings > Secrets and variables > Actions**:
+npm, the VS Code Marketplace and Open VSX need no secrets: all three use **Trusted Publishing**, so each trusts this repository's `release.yml` directly. Set each up once:
+
+- **VS Code Marketplace:** marketplace.visualstudio.com/manage → publisher `IkeaSourPatches` → **Trusted Publishing** → **Create**: repository owner `IkeaSourPatches`, repository `tmcpp`, workflow `release.yml`, environment empty.
+- **Open VSX:** open-vsx.org → your `IkeaSourPatches` namespace's settings → **Trusted Publishing**, with the same repository and workflow.
+- **npm:** below.
+
+For npm, once, on npmjs.com, open the package's **Settings > Trusted Publisher**, choose **GitHub Actions**, and enter owner `IkeaSourPatches`, repository `tmcpp` and workflow `release.yml`. Leave **Allow npm publish** and **Allow npm dist-tag** unticked: the workflow then *stages* each version as itself, with no token to store or renew, and the version goes live only when you approve it on npmjs.com with your two-factor code. So a release ends with that approval; until then npm users still get the previous version.
+
+Copy the workflow into `.github/workflows/`. Only the Chrome Web Store, which has no Trusted Publishing, needs secrets: add them with `gh secret set NAME` (it asks for the value and hides it) or in the repository's **Settings > Secrets and variables > Actions**:
 
 | Secret | Where it comes from |
 | --- | --- |
-| `NPM_TOKEN` | npmjs.com > Access Tokens, a granular token that can publish `@ikeasourpatches/tmcpp`, with **Bypass two-factor authentication** ticked so CI can publish without a code |
-| `VSCE_PAT` | an Azure DevOps personal access token with Marketplace > Manage, for publisher `IkeaSourPatches` |
-| `OVSX_PAT` | open-vsx.org > Settings > Access Tokens |
 | `CWS_EXTENSION_ID` | `nhnlifghhhlmngmkmcgmhedacocnfhkn`, the item's ID (public, from its store link) |
 | `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` | a Google Cloud OAuth client with the Chrome Web Store API enabled; follow https://developer.chrome.com/docs/webstore/using-api |
 | `CWS_PUBLISHER_ID` | your publisher ID from the dashboard's Account page (newer versions of the upload tool ask for it) |
