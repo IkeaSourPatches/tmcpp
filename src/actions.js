@@ -143,7 +143,9 @@ export function lowerActions(statements, errors, warnings, findTailStart) {
 
     let text = st.text;
     // Everything inside click(...) is an action, so `on = 1` there sets even with no ++ or += around.
-    if (!ACTION_HINT.test(outsideStrings(text)) && !/\bclick\(/.test(outsideStrings(text))) return st;
+    // So is everything in a ticker: `ticker (x = x / 2)` sets x, with no ++ or += needed to say so.
+    const isTicker = /^ticker\s/.test(text);
+    if (!isTicker && !ACTION_HINT.test(outsideStrings(text)) && !/\bclick\(/.test(outsideStrings(text))) return st;
     // click(...) anywhere on the line
     for (let i = text.search(/\bclick\(/); i >= 0; i = text.indexOf("click(", i + 6)) {
       const open = i + 5, close = matchClose(text, open);
@@ -156,7 +158,7 @@ export function lowerActions(statements, errors, warnings, findTailStart) {
     const tail = at < 0 ? "" : text.slice(at);
     const hint = (s) => ACTION_HINT.test(outsideStrings(s));
     let m;
-    if ((m = math.match(/^ticker\s+([\s\S]+)$/)) && hint(m[1])) math = `ticker ${list(m[1])}`;
+    if ((m = math.match(/^ticker\s+([\s\S]+)$/))) math = `ticker ${list(m[1])}`;
     else if ((m = math.match(new RegExp(`^(${NAME})\\s*=(?!=)\\s*([\\s\\S]+)$`))) && hint(m[2])) {
       // A named action: step = (n++, m += 2)
       const rhs = m[2].trim();

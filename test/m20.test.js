@@ -68,3 +68,21 @@ test("a number pasted after a number stays a factor: 2i with i = 1 is 2 * 1, not
   assert.ok(ok("component C(k) {\n  y = 2k x\n}\nnew C(5) as c").includes("y = 2 * (5) * x;"));
   assert.ok(ok("component N(f) {\n  for i in [1...2] {\n    L_{i} = f(i)\n  }\n}\nnew N((x) => [x, 2x]) as n").includes("L_1n = [1, 2 * (1)];"));
 });
+
+test("while: plain assignments are actions, brackets work, and an if block picks the actions", () => {
+  assert.deepEqual(ok("x = 100\nwhile x > 1 {\n  x = x / 2\n}"), ["x = 100;", "ticker ({x > 1: (x -> x / 2)}) @{ playing: true };"]);
+  assert.deepEqual(ok("n = 6\nwhile(n > 1){\n  n /= 2\n}").at(-1), "ticker ({(n > 1): (n -> n / 2)}) @{ playing: true };");
+  const collatz = ok("n = 6\nc = (0, 0)\nwhile n > 1 {\n  if mod(n, 2) = 0 {\n    n /= 2\n  } else {\n    n = 3n + 1\n  }\n  c = (0, n)\n}");
+  assert.equal(collatz.at(-1), "ticker ({n > 1: ({mod(n, 2) = 0: n -> n / 2, n -> 3 * n + 1}, c -> (0, n))}) @{ playing: true };");
+  const noElse = ok("n = 6\nm = 0\nwhile n > 1 {\n  if n > 10 {\n    n -= 5\n  } else if n > 3 {\n    n--\n    m++\n  }\n}");
+  assert.equal(noElse.at(-1), "ticker ({n > 1: ({n > 10: n -> n - 5, n > 3: (n -> n - 1, m -> m + 1)})}) @{ playing: true };");
+  // An ordinary ticker and a named action are as before.
+  assert.equal(ok("n = 0\nticker n -> n + 1 . play 500ms").at(-1), "ticker n -> n + 1 @{ playing: true, minStep: 500 };");
+});
+
+test("an empty while loop is a warning, not a broken ticker", () => {
+  const r = compile("n = 3\nwhile(n > 1){\n\n}", { defaultSettings: {}, watermark: false });
+  assert.deepEqual(r.errors, []);
+  assert.match(r.warnings.map((w) => w.message).join(), /nothing in it yet/);
+  assert.doesNotMatch(r.tmc, /ticker/);
+});

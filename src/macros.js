@@ -20,7 +20,7 @@ import { substitute, splitArgs, matchClose, wrap } from "./components.js";
 const MACRO = /^macro\s+([A-Za-z][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*\{$/;
 const CALL = /^([A-Za-z][A-Za-z0-9_]*)\s*\(([\s\S]*)\)$/;
 const FOR = /^for\s+([A-Za-z][A-Za-z0-9_]*)\s+in\s+([\s\S]+?)\s*\{$/;
-const WHILE = /^while\s+([\s\S]+?)\s*\{$/;
+const WHILE = /^while\b\s*([\s\S]+?)\s*\{$/; // while n > 1 {, or while(n > 1){
 
 /** The statements of a block: from the header at i to its closing }, as [body, endIndex]. */
 function blockAt(statements, i) {
@@ -94,6 +94,39 @@ function instantiate(body, values, line, extra) {
   });
 }
 
+/**
+ * A while body as actions: plain lines as they are, and a block if (with else if / else) as one
+ * conditional action, `{c: (a, b), d}`, which the action pass reads like any other.
+ */
+function actionsOf(lines, report) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const head = lines[i].match(/^if\s*([\s\S]+?)\s*\{$/);
+    if (!head) { out.push(lines[i]); continue; }
+    // Arms: [condition or null for else, lines], up to the closing }.
+    const arms = [[head[1], []]];
+    let depth = 0, j = i + 1;
+    for (; j < lines.length; j++) {
+      const t = lines[j];
+      if (depth === 0 && t.startsWith("}")) {
+        const next = t.match(/^\}\s*else\s+if\s*([\s\S]+?)\s*\{$/), last = /^\}\s*else\s*\{$/.test(t);
+        if (next) { arms.push([next[1], []]); continue; }
+        if (last) { arms.push([null, []]); continue; }
+        break;
+      }
+      if (t.startsWith("}")) depth--;
+      if (t.endsWith("{")) depth++;
+      arms.at(-1)[1].push(t);
+    }
+    if (j >= lines.length) report("an if block in a while loop is never closed; end it with '}'");
+    const group = (body) => { const a = actionsOf(body, report); return a.length === 1 ? a[0] : `(${a.join(", ")})`; };
+    // Desmos's own conditional action: {c1: a, c2: b, otherwise}. With no else, nothing happens.
+    out.push(`{${arms.map(([cond, body]) => (cond === null ? group(body) : `${cond.replace(/^\((.*)\)$/, "$1")}: ${group(body)}`)).join(", ")}}`);
+    i = j;
+  }
+  return out;
+}
+
 export function lowerMacros(statements, errors, warnings) {
   const report = (line, message) => errors.push({ line, message });
   // 1. Macro definitions: collected and removed.
@@ -132,7 +165,9 @@ export function lowerMacros(statements, errors, warnings) {
       }
       if ((m = WHILE.exec(st.text)) && !st.inWhile) {
         const [body, end] = blockAt(rest, i);
-        whiles.push({ cond: m[1].trim(), body: body.map((b) => b.text), line: st.line, end: rest[end]?.end ?? st.end });
+        // An empty loop does nothing, and Desmos can't take an empty action: say so and leave it out.
+        if (!body.some((b) => !b.orphan && b.text.trim())) warnings.push({ line: st.line, message: "This while loop has nothing in it yet, so it does nothing; add the actions to repeat, like n -= 1" });
+        else whiles.push({ cond: m[1].trim(), body: actionsOf(body.map((b) => b.text), (msg) => report(st.line, msg)), line: st.line, end: rest[end]?.end ?? st.end });
         i = end; changed = true; continue;
       }
       const c = CALL.exec(st.text);

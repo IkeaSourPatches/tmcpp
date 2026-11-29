@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- **`while` loops:** a body of plain assignments (`x = x / 2`, the loops page's own example) now sets them; before, they only became actions when a `++` or `+=` was next to them. `while(n > 1) {` with no space is read as a loop, and an `if` / `else if` / `else` block inside a `while` picks which actions run. An empty `while` loop is a warning instead of a ticker Text Mode rejects.
 - On a Windows checkout (CRLF line endings), the MCP server served each syntax page with its line of page-to-page links still in; the pages are read with LF endings now.
 - **A number pasted after a number was glued on.** `2i` in a `for` loop with `i = 1` became `21`, and the same in macros (`3k` with 4 gave `34`), components and lambdas. The pasted number is now bracketed, so `2i` is `2 * (1)`.
 - A variable or parameter named after a word Text Mode reads itself (`for = 3`, `f(with) = ...`, `sum`, `index`) is a clear error instead of Text Mode parse errors.

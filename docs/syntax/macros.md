@@ -92,6 +92,21 @@ while x > 1 {
 ```
 
 - The body is actions, with the usual [shortcuts](logic.md#actions): `n++`, `x = x / 2` (which sets x), `toggle(on)`.
+- An `if` block in the body picks which actions run, with `else if` and `else` as usual (or neither, to do nothing otherwise). This one is the Collatz sequence, stopping at 1:
+
+  ```js
+  n = 6
+  while n > 1 {
+    if mod(n, 2) = 0 {
+      n /= 2
+    } else {
+      n = 3n + 1
+    }
+  }
+  ```
+
+  It becomes one conditional action, `{mod(n, 2) = 0: n -> n / 2, n -> 3n + 1}`. A value the body sets has to exist outside the loop (`c = (0, 0)` before a `c = (0, n)` inside).
+- `while(n > 1) {`, with brackets and no space, works too.
 - With a `ticker` in the file as well, both run each tick. Desmos does all of a tick's updates at once, so each loop step sees the values from before it.
 - For a value worked out all at once rather than tick by tick, write a recursive function instead: `f(n) = {n <= 1: 1, n * f(n - 1)}`.
 
