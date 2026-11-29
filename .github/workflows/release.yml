@@ -1,0 +1,65 @@
+# The release workflow: copy to .github/workflows/release.yml (see docs/release.md for the secrets).
+# Publishing a GitHub release (gh release create v0.3.1 ...) tests, builds, and publishes to npm, the VS Code
+# Marketplace, Open VSX and the Chrome Web Store, then attaches the zip and .vsix to the release.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # attach the zip and .vsix to the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      - name: Versions match the tag
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          for f in package.json extension/manifest.json vscode/package.json; do
+            test "$(node -p "require('./$f').version")" = "$v" || { echo "$f is not $v"; exit 1; }
+          done
+      - name: Build the extensions
+        run: |
+          npm run pack
+          npm run build:vscode
+          cd vscode && npx --yes @vscode/vsce package
+
+      # Before any store, so the release has its files even if a store step fails.
+      - name: Attach the builds to the release
+        run: gh release upload "$GITHUB_REF_NAME" release/*.zip vscode/*.vsix --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: npm
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: VS Code Marketplace and Open VSX
+        working-directory: vscode
+        run: |
+          npx --yes @vscode/vsce publish --packagePath tmcpp-${GITHUB_REF_NAME#v}.vsix
+          npx --yes ovsx publish tmcpp-${GITHUB_REF_NAME#v}.vsix
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+      - name: Chrome Web Store (uploads, then submits for review)
+        run: |
+          npx --yes chrome-webstore-upload-cli upload --source release/tmcpp-extension-${GITHUB_REF_NAME#v}.zip
+          npx --yes chrome-webstore-upload-cli publish
+        env:
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
