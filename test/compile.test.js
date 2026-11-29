@@ -528,6 +528,14 @@ test("let defines a hidden helper, in a file and in a component", () => {
   assert.match(r.errors[0].message, /'let' needs a definition/);
 });
 
+test("a name defined twice is an error; graph variables are not", () => {
+  const errs = (src) => compile(src, { defaultSettings: {}, watermark: false }).errors.map((e) => `${e.line}: ${e.message}`);
+  assert.deepEqual(errs('folder "a" {\n  let R = 2\n}\nfolder "b" {\n  let R = 3\n}'),
+    ["5: 'R' is already defined on line 2. Desmos rejects every definition of a name defined twice, and everything that uses it"]);
+  assert.deepEqual(errs("score_val = 1\nscore_val = 2"), ["2: 'score_val' is already defined on line 1. Desmos rejects every definition of a name defined twice, and everything that uses it"]);
+  assert.deepEqual(errs("y = x\ny = 2x\nr = 1\nr = 2"), []);
+});
+
 test("calls with the wrong number of arguments, and constants as parameters, are errors", () => {
   const errs = (src) => compile(src, { defaultSettings: {}, watermark: false }).errors.map((e) => `${e.line}: ${e.message}`);
   assert.deepEqual(errs("f(x, y) = x + y\ny = f(x)"), ["2: f takes 2 arguments, but this call gives 1"]);

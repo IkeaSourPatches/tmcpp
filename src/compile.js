@@ -7,7 +7,7 @@ import { lowerEnums } from "./enums.js";
 import { lowerMacros, lowerWhiles } from "./macros.js";
 import { specializeLoops } from "./specialize.js";
 import { lowerLambdas } from "./lambdas.js";
-import { rewriteDoubleInequality, rewriteRedefinition, rewriteSegments, functionDefs, rewriteRestrictions, bracketComprehensions, checkCalls } from "./rewrite.js";
+import { rewriteDoubleInequality, rewriteRedefinition, rewriteSegments, functionDefs, rewriteRestrictions, bracketComprehensions, checkCalls, checkDefinitions } from "./rewrite.js";
 import { fnv1a } from "./meta.js";
 import { lowerConditionals, isConditionalHeader } from "./conditionals.js";
 import { expandComponents } from "./components.js";
@@ -835,7 +835,13 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
   }
   // Calls with the wrong number of arguments, and constants used as parameters: the parser
   // accepts both, but Desmos shows an error. Only checked when nothing else is wrong.
-  if (!errors.length) for (const p of checkCalls(out)) errors.push({ line: lineMap[p.index] || 1, message: p.message });
+  const clean = !errors.length;
+  // A name defined twice: Desmos rejects both definitions and everything that depends on them.
+  for (const d of checkDefinitions(out)) {
+    const written = renamed.get(d.name)?.size === 1 ? [...renamed.get(d.name)][0] : d.name;
+    errors.push({ line: lineMap[d.index] || 1, message: `'${written}' is already defined on line ${lineMap[d.first] || 1}. Desmos rejects every definition of a name defined twice, and everything that uses it` });
+  }
+  if (clean) for (const p of checkCalls(out)) errors.push({ line: lineMap[p.index] || 1, message: p.message });
   errors.sort((a, b) => a.line - b.line);
   return { tmc: out.join("\n"), errors, warnings, lineMap, classes, colors, items, settingsSource: settingsLines, tickerSource, imports: imported.imports,
     roundTrip: finishRoundTrip(roundTrip, expanded.instances),

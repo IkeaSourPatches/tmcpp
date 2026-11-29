@@ -289,6 +289,28 @@ export function checkCalls(lines) {
   return problems;
 }
 
+/**
+ * Names defined more than once. Desmos rejects every definition of such a name ("You've defined
+ * 'R' in more than one place"), and everything that uses it breaks too, so one duplicate can
+ * blank a whole graph. x, y, r and theta are graph variables (y = x and y = 2x are two curves).
+ * lines: the TMC statements. Returns [{ index, name, first }] for each repeat, with first the
+ * index of the first definition.
+ */
+export function checkDefinitions(lines) {
+  const head = new RegExp(`^\\s*(${NAME})\\s*(?:\\([^()]*\\))?\\s*=(?!=)`);
+  const graphVars = new Set(["x", "y", "r", "theta"]);
+  const seen = new Map(), problems = [];
+  lines.forEach((l, index) => {
+    const m = l.match(head);
+    if (!m) return;
+    const name = m[1].replace(/[{}]/g, "");
+    if (graphVars.has(name)) return;
+    if (seen.has(name)) problems.push({ index, name, first: seen.get(name) });
+    else seen.set(name, index);
+  });
+  return problems;
+}
+
 function quoteOpen(text) {
   let open = false;
   for (let i = 0; i < text.length; i++) {
