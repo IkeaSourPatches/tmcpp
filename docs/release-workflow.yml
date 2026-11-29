@@ -14,8 +14,8 @@ jobs:
       contents: write   # attach the zip and .vsix to the release
       id-token: write   # Trusted Publishing (npm, VS Code Marketplace, Open VSX): no tokens needed
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24   # npm 11.5.1+, which Trusted Publishing needs
           cache: npm

@@ -40,7 +40,10 @@ try {
 
   // Screenshots: what someone sees after installing, with a real example compiled.
   const tmcpp = readFileSync(path("extension/dist/tmcpp.js"), "utf8");
-  for (const name of ["solar-system", "event-horizon", "night-net"]) {
+  // Folders to hide in a screenshot: label text keeps its pixel size when the view is widened for
+  // the panel, so a poster's typography runs together.
+  const HIDE = { "event-horizon-2": ["Observation plate"] };
+  for (const name of ["event-horizon-2", "solar-system", "event-horizon", "night-net"]) {
     const shot = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const source = readFileSync(path(`examples/${name}.tmcpp`), "utf8");
     await shot.addInitScript((s) => localStorage.setItem("tmcpp:source:/calculator", s), source);
@@ -49,15 +52,16 @@ try {
     await shot.addScriptTag({ content: tmcpp });
     await shot.click("#tmcpp-toggle");
     await shot.click("#tmcpp-run");
-    await shot.waitForTimeout(3000);
+    await shot.waitForTimeout(name === "event-horizon-2" ? 6000 : 3000); // the heaviest example takes longer to draw
     // Collapse Desmos's list and widen the view to the right, so the graph sits beside the panel, not under it.
-    await shot.evaluate(() => {
+    await shot.evaluate((hide) => {
       Calc.updateSettings({ expressionsCollapsed: true });
+      for (const e of Calc.getExpressions()) if (e.type === "folder" && hide.includes(e.title)) Calc.setExpression({ id: e.id, hidden: true });
       const b = Calc.graphpaperBounds.mathCoordinates, panel = document.querySelector("#tmcpp-panel").getBoundingClientRect();
       const f = (panel.left - 16) / window.innerWidth, w = b.right - b.left, h = b.top - b.bottom, cy = (b.top + b.bottom) / 2;
       Calc.setMathBounds({ left: b.left, right: b.left + w / f, bottom: cy - h / f / 2, top: cy + h / f / 2 });
-    });
-    await shot.waitForTimeout(2500);
+    }, HIDE[name] ?? []);
+    await shot.waitForTimeout(name === "event-horizon-2" ? 6000 : 2500);
     await shot.screenshot({ path: path(`store/screenshot-${name}.png`) });
     await shot.close();
   }
