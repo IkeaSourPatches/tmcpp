@@ -98,6 +98,12 @@ In `std/orbits`, `period(a,mu)` uses consistent units of length and time and `pe
 
 In `std/nested_lists` create a list of lists with `new NestedList(size, initFunction(x)) as name` and access elements with `name.list_1[1]`.
 
+### std/mvc: Multivariable Calculus Operations in 2 Dimensions
+
+In `std/mvc`, contains Components `Jac`, `Grad`, and `DivCurl`. Use `Jac` and `DivCurl` on functions taking points and returning points. 
+`Jac(f) as jac; jac.jac(x, y, i, j)` then takes x and y and multiplies the jacobian matrix with (i, j). 
+After running `DivCurl(f) as dc` call `dc.div(x, y)` and `dc.curl(x, y)` to get scalar divergence and curl of f at x and y.
+Running  `Grad(f) as grad` allows running `grad.grad(x, y)` returning vector gradient at position (x, y) of f.
 
 ## The Library panel
 
