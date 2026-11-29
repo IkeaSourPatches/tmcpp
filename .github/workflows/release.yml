@@ -12,11 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write   # attach the zip and .vsix to the release
+      id-token: write   # Trusted Publishing (npm, VS Code Marketplace, Open VSX): no tokens needed
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24   # npm 11.5.1+, which Trusted Publishing needs
           cache: npm
           registry-url: https://registry.npmjs.org
       - run: npm ci
@@ -39,21 +40,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: npm
-        run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Trusted Publishing: set up once on npmjs.com (package Settings > Trusted Publisher > GitHub
+      # Actions, repository IkeaSourPatches/tmcpp, workflow release.yml). No NPM_TOKEN secret.
+      # Staged: the version waits on npmjs.com until you approve it there with your two-factor code.
+      - name: npm (staged; approve it on npmjs.com)
+        continue-on-error: true   # one store's problem doesn't stop the others; the step still shows red
+        run: npm stage publish --access public
 
-      - name: VS Code Marketplace and Open VSX
+      # Trusted Publishing on both, like npm: set up once (see docs/release.md), no tokens stored.
+      - name: VS Code Marketplace
+        continue-on-error: true   # one store's problem doesn't stop the others; the step still shows red
         working-directory: vscode
-        run: |
-          npx --yes @vscode/vsce publish --packagePath tmcpp-${GITHUB_REF_NAME#v}.vsix
-          npx --yes ovsx publish tmcpp-${GITHUB_REF_NAME#v}.vsix
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes @vscode/vsce publish --oidc --packagePath tmcpp-${GITHUB_REF_NAME#v}.vsix
+
+      - name: Open VSX
+        continue-on-error: true   # one store's problem doesn't stop the others; the step still shows red
+        working-directory: vscode
+        run: npx --yes ovsx publish --trusted-publishing tmcpp-${GITHUB_REF_NAME#v}.vsix
 
       - name: Chrome Web Store (uploads, then submits for review)
+        continue-on-error: true   # one store's problem doesn't stop the others; the step still shows red
         run: |
           npx --yes chrome-webstore-upload-cli upload --source release/tmcpp-extension-${GITHUB_REF_NAME#v}.zip
           npx --yes chrome-webstore-upload-cli publish
