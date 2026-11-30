@@ -5,6 +5,8 @@
 // placeholder variable that cannot clash with a real one, z_ZGRgamma (or z_ZGRgammaZ1 for gamma_1),
 // and restoreGreek() swaps each placeholder for the real LaTeX (\gamma, \gamma_{1}) after parsing.
 
+import { restoreLogic } from "./logic.js";
+
 export const GREEK = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa",
   "lambda", "mu", "nu", "xi", "pi", "rho", "sigma", "tau", "upsilon", "phi", "chi", "psi", "omega",
   "Gamma", "Delta", "Theta", "Lambda", "Xi", "Pi", "Sigma", "Upsilon", "Phi", "Psi", "Omega",
@@ -25,10 +27,13 @@ const greekLatex = (g, sub) => `\\${g}${sub ? `_{${sub}}` : ""}`;
 const restoreLatex = (s) => s.replace(PLACEHOLDER_LATEX, (_, g, sub) => `${greekLatex(g, sub)} `)
   .replace(PLACEHOLDER_TEXT, (_, g, sub) => greekLatex(g, sub));
 
-/** Replace every placeholder in a parsed graph state with real Greek LaTeX (in place). */
+/** Replace every placeholder in a parsed graph state with real Greek LaTeX, and and/or (in place). */
 export function restoreGreek(state) {
   const walk = (v) => {
-    if (typeof v === "string") return v.includes("ZGR") ? restoreLatex(v).trimEnd() : v;
+    if (typeof v === "string") {
+      if (v.includes("ZLG")) v = restoreLogic(v); // and/or placeholders (see src/logic.js)
+      return v.includes("ZGR") ? restoreLatex(v).trimEnd() : v;
+    }
     if (Array.isArray(v)) { v.forEach((x, i) => (v[i] = walk(x))); return v; }
     if (v && typeof v === "object") { for (const k of Object.keys(v)) v[k] = walk(v[k]); return v; }
     return v;

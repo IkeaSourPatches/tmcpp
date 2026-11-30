@@ -12,7 +12,7 @@ to put a conditional inside a larger expression.
 
 ### `&&`, `||` and `!`
 
-Conditions can combine with `&&` (or `and`), `||` (or `or`) and `!` (or `not`), with parentheses for grouping: `if a > 0 && !(b > 5 || done) then ...`. They work in `if`, in `{cond: value}`, in restrictions (`y = x {x > 0 && x < 2}`) and in list filters (`L[L > 2 && L < 6]`). Desmos has no such operators, so each condition becomes a 0/1 indicator compared with 1: `a > 0 && b > 0` is `{a > 0: 1, 0} * {b > 0: 1, 0} = 1`, `||` adds and takes `sign(...)`, `!` is `1 - ...`. A plain value like `done` counts as true when it isn't 0. `n!` is still a factorial and `|a||b|` still two absolute values.
+Conditions can combine with `&&` (or `and`), `||` (or `or`) and `!` (or `not`), with parentheses for grouping: `if a > 0 && !(b > 5 || done) then ...`. They work in `if`, in `{cond: value}`, in restrictions (`y = x {x > 0 && x < 2}`) and in list filters (`L[L > 2 && L < 6]`). They reach Desmos as its own `and` and `or` (`{x > 0 and y > 0}`), which the bundled Text Mode parser doesn't know yet, so the compiler passes them through as placeholders and swaps them back after parsing. Desmos has no `not`, so `!` is pushed inward: `!(a > 0 || b <= 2)` becomes `a <= 0 and b > 2`. Only `!(a = b)` and `!(0 < a < 2)` need arithmetic, `(1 - {a = b: 1, 0}) = 1`. A plain value like `done` counts as true when it isn't 0, and `!done` is `done = 0`. From graph turns Desmos's `and` and `or` back into `and` and `or`. `n!` is still a factorial and `|a||b|` still two absolute values.
 
 ```js
 y = if x < 0 then -x else if x < 2 then x else 2

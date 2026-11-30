@@ -549,20 +549,28 @@ test("local in a folder is a hidden helper named after its folder", () => {
   assert.match(compile('folder "a" {\n  local R = 1\n}\nfolder "a" {\n  local R = 2\n}', { defaultSettings: {}, watermark: false }).tmc, /R_a2 = 2/);
 });
 
-test("&&, ||, ! (and, or, not) become 0/1 indicators Desmos accepts", () => {
-  const c = (src) => ok(src).split("\n").at(-1);
-  assert.equal(c("v = if a > 0 && b > 0 then 1 else 0"), "v = {{a > 0: 1, 0} * {b > 0: 1, 0} = 1: 1, 0};");
-  assert.equal(c("v = if a > 0 || b > 5 then 1 else 0"), "v = {sign({a > 0: 1, 0} + {b > 5: 1, 0}) = 1: 1, 0};");
-  assert.equal(c("v = if !(a > 0) then 1 else 0"), "v = {(1 - {a > 0: 1, 0}) = 1: 1, 0};");
-  assert.equal(c("v = if a > 0 and not (b > 5 or a = 3) then 1 else 0"),
-    "v = {{a > 0: 1, 0} * (1 - sign({b > 5: 1, 0} + {a = 3: 1, 0})) = 1: 1, 0};");
-  assert.equal(c("v = if !d then 1 else 0"), "v = {(1 - {d = 0: 0, 1}) = 1: 1, 0};");
-  assert.equal(c("y = x {x > 0 && x < 2}"), "y = {{x > 0: 1, 0} * {x < 2: 1, 0} = 1: x};");
-  assert.equal(c("L = [1 ... 9]\nM = L[L > 2 && L < 6]"), "M = L[{L > 2: 1, 0} * {L < 6: 1, 0} = 1];");
+test("&&, ||, ! (and, or, not) reach Desmos as its own and/or", async () => {
+  const { buildConfig, textToRaw } = await import("../src/tmc-core.js");
+  const { restoreGreek } = await import("../src/greek.js");
+  // The LaTeX Desmos gets for the last line, after parsing and restoring the placeholders.
+  const latex = (src) => {
+    const [an, state] = textToRaw(buildConfig({}), ok(src));
+    assert.deepEqual(an.diagnostics, []);
+    return restoreGreek(state).expressions.list.at(-1).latex;
+  };
+  assert.equal(latex("v = if a > 0 && b > 0 then 1 else 0"), "v=\\left\\{a>0\\operatorname{and}b>0,0\\right\\}");
+  assert.equal(latex("v = if a > 0 and b > 0 || a = 7 then 1 else 0"),
+    "v=\\left\\{\\left(a>0\\operatorname{and}b>0\\right)\\operatorname{or}a=7,0\\right\\}");
+  assert.equal(latex("y = x {x > 0 && x < 2}"), "y=\\left\\{x>0\\operatorname{and}x<2:x\\right\\}");
+  assert.equal(latex("L = [1 ... 9]\nM = L[L > 2 && L < 6]"), "M=L\\left[L>2\\operatorname{and}L<6\\right]");
+  // not: pushed inward and comparisons flip; only = needs arithmetic.
+  assert.equal(latex("v = if !(a > 0 || b <= 2) then 1 else 0"), "v=\\left\\{a\\le 0\\operatorname{and}b>2,0\\right\\}");
+  assert.equal(latex("v = if not done then 1 else 0"), "v=\\left\\{d_{one}=0,0\\right\\}");
+  assert.match(latex("v = if !(a = 3) then 1 else 0"), /^v=\\left\\{1-\\left\\{a=3,0\\right\\}=1,0\\right\\}$/);
   // Not logic: factorial, two absolute values, plain comparisons.
-  assert.equal(c("v = 3! + 1"), "v = 3! + 1;");
-  assert.equal(c("v = if |a||b| > 1 then 1 else 0"), "v = {|a| * |b| > 1: 1, 0};");
-  assert.equal(c("v = if a > 0 then 1 else 0"), "v = {a > 0: 1, 0};");
+  assert.equal(ok("v = 3! + 1"), "v = 3! + 1;");
+  assert.equal(ok("v = if |a||b| > 1 then 1 else 0"), "v = {|a| * |b| > 1: 1, 0};");
+  assert.equal(ok("v = if a > 0 then 1 else 0"), "v = {a > 0: 1, 0};");
 });
 
 test("a name defined twice is an error; graph variables are not", () => {

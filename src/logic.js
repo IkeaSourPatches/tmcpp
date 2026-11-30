@@ -1,11 +1,12 @@
-// Boolean conditions: `&&` / `and`, `||` / `or`, `!` / `not`. Desmos has none of them, so a
-// condition that uses them becomes a 0/1 indicator compared with 1:
-//   comparison c  -> {c: 1, 0}
-//   a value v     -> {v = 0: 0, 1}         (nonzero is true)
-//   A && B        -> I(A) * I(B)
-//   A || B        -> sign(I(A) + I(B))
-//   !A            -> 1 - I(A)
-// Indicators work element by element, so list filters (L[L > 0 && L < 5]) work too.
+// Boolean conditions: `&&` / `and`, `||` / `or`, `!` / `not`.
+//
+// Desmos has `and` and `or` (\operatorname{and}), but the Text Mode parser we bundle doesn't, so
+// the compiler writes them as a placeholder call the parser accepts and restoreLogic() turns it
+// back into native LaTeX after parsing (like the Greek placeholders in greek.js):
+//   A && B  ->  z_ZLGand({A: 1}, {B: 1}) = 1   ->  A \operatorname{and} B
+// Desmos has no `not`: it is pushed inward (De Morgan) and flips comparisons, !(a > 0) -> a <= 0,
+// with arithmetic only for = : (1 - {a = b: 1, 0}) = 1. A plain value v used as a condition is
+// true when it isn't 0: {v = 0: 0, 1} = 1, and !v is v = 0.
 
 const OPEN = "([{", CLOSE = ")]}";
 
@@ -88,32 +89,60 @@ function isComparison(s) {
   return false;
 }
 
-/** The 0/1 indicator of a condition. */
-function indicator(s) {
+/** The one top-level comparison operator of s: { at, op }, or null (none, or a double inequality). */
+function relation(s) {
+  let depth = 0, found = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"') { i = skipString(s, i) - 1; continue; }
+    if (OPEN.includes(c)) depth++;
+    else if (CLOSE.includes(c)) depth--;
+    else if (!depth && /[<>=]/.test(c) && s[i - 1] !== "-" && s[i + 1] !== ">") {
+      if (found) return null;
+      const op = /^(<=|>=|<|>|=)/.exec(s.slice(i))[0];
+      found = { at: i, op };
+      i += op.length - 1;
+    }
+  }
+  return found;
+}
+const FLIP = { "<": ">=", ">": "<=", "<=": ">", ">=": "<" };
+
+/**
+ * A condition the parser accepts (a comparison), with and/or as placeholders. neg: the condition
+ * is negated; Desmos has no `not`, so it is pushed inward (De Morgan) down to the comparisons,
+ * which flip (a > 0 -> a <= 0). Only = and double inequalities need arithmetic: (1 - {c: 1, 0}) = 1.
+ */
+function cond(s, neg = false) {
   s = s.trim();
-  const or = splitOn(s, "or");
-  if (or) return `sign(${or.map(indicator).join(" + ")})`;
-  const and = splitOn(s, "and");
-  if (and) return and.map((p) => wrap(indicator(p))).join(" * ");
+  for (const op of ["or", "and"]) {
+    const parts = splitOn(s, op);
+    if (parts) {
+      const join = neg ? (op === "or" ? "and" : "or") : op;
+      return parts.map((p) => cond(p, neg)).reduce((a, b) => `z_ZLG${join}({${a}: 1}, {${b}: 1}) = 1`);
+    }
+  }
   const n = notOperand(s);
-  if (n !== null) return `(1 - ${indicator(n)})`;
+  if (n !== null) return cond(n, !neg);
   // (A || B): parentheses around logic, not around math.
   if (s.startsWith("(") && closeOf(s, 0) === s.length - 1) {
     const inner = s.slice(1, -1);
-    if (hasLogic(inner) || isComparison(inner)) return indicator(inner);
+    if (hasLogic(inner) || isComparison(inner)) return cond(inner, neg);
   }
-  return isComparison(s) ? `{${s}: 1, 0}` : `{${s} = 0: 0, 1}`;
+  if (!isComparison(s)) return neg ? `${s} = 0` : `{${s} = 0: 0, 1} = 1`; // a value: true unless 0
+  if (!neg) return s;
+  const r = relation(s);
+  if (r && FLIP[r.op]) return `${s.slice(0, r.at).trimEnd()} ${FLIP[r.op]} ${s.slice(r.at + r.op.length).trimStart()}`;
+  return `(1 - {${s}: 1, 0}) = 1`;
 }
-
-const wrap = (s) => (/^\{.*\}$|^\(.*\)$|^sign\(.*\)$/.test(s) ? s : `(${s})`);
 
 /** A condition, rewritten when it uses logic; plain comparisons are left alone. */
 function condition(c) {
-  const lead = c.match(/^\s*/)[0], trail = c.match(/\s*$/)[0];
   if (!hasLogic(c)) return c;
-  const ind = indicator(c);
-  if (ind === `{${c.trim()}: 1, 0}`) return c; // nothing to rewrite after all (|a||b| > 1)
-  return `${lead}${ind} = 1${trail}`;
+  const out = cond(c);
+  if (out === c.trim()) return c; // nothing to rewrite after all (|a||b| > 1)
+  const lead = c.match(/^\s*/)[0], trail = c.match(/\s*$/)[0];
+  return `${lead}${out}${trail}`;
 }
 
 /** Split on top-level commas. */
@@ -172,4 +201,60 @@ export function rewriteLogic(math) {
     i = end;
   }
   return out;
+}
+
+// ---------- after parsing: placeholders -> \operatorname{and} / \operatorname{or} ----------
+
+const LG = /z_\{ZLG(and|or)\}(?:\\cdot)?\s*\\left\(/;
+
+/** Index just past the \right) matching the \left( that ends at `from`. */
+function latexClose(s, from) {
+  let depth = 1;
+  for (let i = from; i < s.length; i++) {
+    if (s.startsWith("\\left", i)) { depth++; i += 4; }
+    else if (s.startsWith("\\right", i)) { if (--depth === 0) return i + 7; i += 5; }
+  }
+  return -1;
+}
+
+/** Top-level comma split of LaTeX (depth from \left/\right and braces). */
+function latexArgs(s) {
+  const out = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s.startsWith("\\left", i)) { depth++; i += 5; }
+    else if (s.startsWith("\\right", i)) { depth--; i += 6; }
+    else if (s[i] === "{") depth++;
+    else if (s[i] === "}") depth--;
+    else if (s[i] === "," && depth === 0) { out.push(s.slice(start, i)); start = i + 1; }
+  }
+  out.push(s.slice(start));
+  return out;
+}
+
+/** One placeholder argument, \left\{COND:1\right\} -> { op, latex } of COND, restored. */
+function restoreArg(arg) {
+  const m = /^\s*\\left\\\{([\s\S]*?)(?::1)?\\right\\\}\s*$/.exec(arg); // {COND: 1} or Text Mode's {COND}
+  if (!m) return null;
+  const inner = m[1].trim(), head = LG.exec(inner);
+  return { op: head && head.index === 0 ? head[1] : null, latex: restoreLogic(inner) };
+}
+
+/** Replace logic placeholders in a LaTeX string with Desmos's own `and` / `or`. */
+export function restoreLogic(s) {
+  if (typeof s !== "string" || !s.includes("ZLG")) return s;
+  let out = "", rest = s;
+  for (let guard = 0; guard < 1000; guard++) {
+    const m = LG.exec(rest);
+    if (!m) break;
+    const close = latexClose(rest, m.index + m[0].length);
+    const eq = close === -1 ? null : /^\s*=\s*1(?![0-9.])/.exec(rest.slice(close));
+    const args = close === -1 ? [] : latexArgs(rest.slice(m.index + m[0].length, close - 7)).map(restoreArg);
+    if (!eq || args.length !== 2 || args.includes(null)) { out += rest.slice(0, m.index + m[0].length); rest = rest.slice(m.index + m[0].length); continue; }
+    const op = m[1];
+    const side = (a) => (a.op && a.op !== op ? `\\left(${a.latex}\\right)` : a.latex);
+    out += rest.slice(0, m.index) + `${side(args[0])}\\operatorname{${op}}${side(args[1])}`;
+    rest = rest.slice(close + eq[0].length);
+  }
+  return out + rest;
 }
