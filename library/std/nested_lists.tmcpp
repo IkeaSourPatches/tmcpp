@@ -1,5 +1,14 @@
-component NestedList(outerSize, initializerFunction=(x)=>[]) {
+// A small stub for creating lists-of-lists using for loops. Expands to a folder full of lists at compile.
+
+component NestedList(outerSize, initializerFunction=(x)=>[]) { //initializer function creates the list as a function of its order
   for i in [0...outerSize] {
     list_{i} = initializerFunction(i)
   }
 }
+
+// use nestedList.list_n for a constant n
+// or 
+// for i in [indices list]{
+//    myList.list_{i}
+// }
+// to get multiple lists.
