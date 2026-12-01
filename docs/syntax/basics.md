@@ -97,10 +97,11 @@ Write the body first and the bounds after `from`, so the parentheses show exactl
 y = sum(n^2 from n = 1 to 5) + 1        // (1 + 4 + 9 + 16 + 25) + 1
 y = product(k from k = 1 to 4)
 y = integral(t^2 from t = 0 to x)
+y = int(x^2 dx from 0 to 3)            // int is short for integral; dx names the variable
 y = sum(sum(i*j from j = 1 to i) from i = 1 to 3)
 ```
 
-Bounds take `to` or Desmos's `...` (`n = 1...10`). Text Mode's own form, `sum n=(1...5) n^2`, still works; there, nothing on the page shows where the body ends (in Desmos, `sum n=(1...5) n^2 + 1` adds 1 after summing).
+Bounds take `to` or Desmos's `...` (`n = 1...10`). An integral can name its variable with a trailing `dx` (`dt`, `dtheta`...), as in maths, instead of `x = ` in the bounds. `int(...)` without `from` is an ordinary name, so a function called `int` still works. Text Mode's own form, `sum n=(1...5) n^2`, still works; there, nothing on the page shows where the body ends (in Desmos, `sum n=(1...5) n^2 + 1` adds 1 after summing).
 
 ### Variable names
 

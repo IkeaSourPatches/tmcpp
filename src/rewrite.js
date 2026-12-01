@@ -92,11 +92,13 @@ function topWord(s, word) {
  * sum(n^2 from n = 1 to 5), product(k from k = 1 to n), integral(t^2 from t = 0 to x): the body
  * first, its scope closed by the parentheses. Text Mode writes these sum n=(1...5) n^2, so they
  * become (sum n=(1...5) (n^2)), bracketed so the scope is the one written. Bounds take `to` or `...`.
+ * int is short for integral, and an integral can name its variable with a trailing dx:
+ * int(x^2 dx from 0 to 3).
  * A call without a top-level `from` is left alone. Returns { math, error }.
  */
 export function rewriteBigOps(math) {
-  if (!/\b(?:sum|product|integral)\s*\(/.test(math) || !/\bfrom\b/.test(math)) return { math };
-  const head = /(^|[^A-Za-z0-9_.])(sum|product|integral)\s*\(/g;
+  if (!/\b(?:sum|product|integral|int)\s*\(/.test(math) || !/\bfrom\b/.test(math)) return { math };
+  const head = /(^|[^A-Za-z0-9_.])(sum|product|integral|int)\s*\(/g;
   let s = math;
   for (let guard = 0; guard < 50; guard++) {
     // The last match first, so a sum inside another sum's body is rewritten before its outer one.
@@ -108,16 +110,23 @@ export function rewriteBigOps(math) {
     if (!m) break;
     const open = m.index + m[0].length - 1, close = closeParen(s, open);
     const inner = s.slice(open + 1, close), at = topWord(inner, "from");
-    const body = inner.slice(0, at).trim(), range = inner.slice(at + 4).trim();
-    const r = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.exec(range);
+    const op = m[2] === "int" ? "integral" : m[2];
+    let body = inner.slice(0, at).trim();
+    const range = inner.slice(at + 4).trim();
+    let r = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.exec(range);
+    // integral(x^2 dx from 0 to 3): the variable comes from the trailing dx, as in maths.
+    const dx = op === "integral" && !r ? new RegExp(`^([\\s\\S]*?)\\s*\\bd(${DVAR})$`).exec(body) : null;
+    if (dx) { body = dx[1].trim().replace(/\s*\*$/, ""); r = [range, dx[2], range]; } // x*dx too
     const to = r ? topWord(r[2], "to") : -1;
     const dots = r && to === -1 ? r[2].indexOf("...") : -1;
     if (!body || !r || (to === -1 && dots === -1)) {
-      return { math, error: `${m[2]}(... from ...) needs a variable and bounds, like ${m[2]}(n^2 from n = 1 to 5)` };
+      return { math, error: op === "integral"
+        ? `${m[2]}(... from ...) needs a variable and bounds, like ${m[2]}(x^2 dx from 0 to 3) or ${m[2]}(t^2 from t = 0 to x)`
+        : `${m[2]}(... from ...) needs a variable and bounds, like ${m[2]}(n^2 from n = 1 to 5)` };
     }
     const lo = (to !== -1 ? r[2].slice(0, to) : r[2].slice(0, dots)).trim();
     const hi = (to !== -1 ? r[2].slice(to + 2) : r[2].slice(dots + 3)).trim();
-    s = `${s.slice(0, m.index + m[1].length)}(${m[2]} ${r[1]}=(${lo}...${hi}) (${body}))${s.slice(close + 1)}`;
+    s = `${s.slice(0, m.index + m[1].length)}(${op} ${r[1]}=(${lo}...${hi}) (${body}))${s.slice(close + 1)}`;
   }
   return { math: s };
 }

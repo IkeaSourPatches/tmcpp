@@ -657,4 +657,10 @@ test("sum, product and integral take (body from n = a to b)", () => {
   assert.equal(last("y = sum(sum(i*j from j = 1 to i) from i = 1 to 3)"), "y = (sum i=(1...3) ((sum j=(1...i) (i*j))));");
   assert.equal(last("y = sum n=(1...5) n^2"), "y = sum n=(1...5) n^2;"); // Text Mode's own form still works
   assert.match(compile("y = sum(n^2 from n)").errors[0].message, /needs a variable and bounds/);
+  // int is short for integral; dx names the variable.
+  assert.equal(last("y = int(x^2 dx from 0 to 3)"), "y = (integral x=(0...3) (x^2));");
+  assert.equal(last("y = int(x*dx from 0 to 1)"), "y = (integral x=(0...1) (x));");
+  assert.equal(last("y = int(sin(theta) dtheta from 0 to pi)"), "y = (integral theta=(0...pi) (sin(theta)));");
+  assert.equal(last("y = int(t^2 from t = 0 to x)"), "y = (integral t=(0...x) (t^2));");
+  assert.equal(last("int(a) = a + 1\ny = int(2)"), "y = i_nt(2);"); // without from, int is an ordinary name
 });
