@@ -551,6 +551,16 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
     return sts;
   };
   const parsed = parse(source);
+  // f = x^2 makes a variable that depends on x, not a function: f(x) is then f times x (Desmos
+  // draws x^3 for d/dx f(x)). Warn, unless x is bound in the line (for x, from x, x => ...).
+  for (const st of parsed) {
+    const m = /^(?:let\s+|local\s+)?([A-Za-z][A-Za-z0-9_]*)\s*=(?!=)(.*)$/.exec((st.src ?? st.text).trim());
+    if (!m || st.orphan || /^(?:x|y|r|theta)$/.test(m[1])) continue;
+    const at = findTailStart(m[2]), rhs = (at === -1 ? m[2] : m[2].slice(0, at)).replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    if (!/(^|[^A-Za-z0-9_.])x(?![A-Za-z0-9_])/.test(rhs)) continue;
+    if (/\b(?:for|from)\s+x\b|\bx\s*=>|\(\s*x\s*(?:,[^()]*)?\)\s*=>|\bx\s*=\s*\(|\bd\s*\/\s*d\s*x\b/.test(rhs)) continue;
+    warnings.push({ line: st.line, message: `'${m[1]}' depends on x but isn't a function, so ${m[1]}(x) would mean ${m[1]} times x. To define a function, write ${m[1]}(x) = ${rhs.trim().slice(0, 40)}` });
+  }
   // A leading _ marks a private library helper; Desmos can't spell it, so it means nothing here.
   for (const st of parsed) {
     if (st.orphan || /^import\b/.test(st.text)) continue; // the import pass words these itself

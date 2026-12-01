@@ -664,3 +664,12 @@ test("sum, product and integral take (body from n = a to b)", () => {
   assert.equal(last("y = int(t^2 from t = 0 to x)"), "y = (integral t=(0...x) (t^2));");
   assert.equal(last("int(a) = a + 1\ny = int(2)"), "y = i_nt(2);"); // without from, int is an ordinary name
 });
+
+test("a variable that depends on x gets a warning: f(x) would multiply", () => {
+  const warns = (src) => compile(src, { defaultSettings: {}, watermark: false }).warnings.map((w) => w.message);
+  assert.deepEqual(warns("f = x^2"), ["'f' depends on x but isn't a function, so f(x) would mean f times x. To define a function, write f(x) = x^2"]);
+  assert.match(warns("let h = x + 1 #red")[0], /write h\(x\) = x \+ 1$/);
+  for (const fine of ["f(x) = x^2", "y = x^2", "L = [x for x = [1...3]]", "s = sum(x from x = 1 to 3)", "g = (x) => x + 1", "P = (1, 2)\nq = P.x", 'k = 2 label "x"']) {
+    assert.deepEqual(warns(fine), [], fine);
+  }
+});
