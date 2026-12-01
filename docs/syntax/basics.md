@@ -87,7 +87,20 @@ TMC requires an explicit `*`; TMC++ inserts it.
 | `2(x)` | `2 * (x)` |
 | `.5` | `0.5` (TMC needs the leading zero) |
 
-Function calls `f(x)` are kept as calls, and keywords such as `for` are not treated as factors. After the bounds of `sum`, `product` or `integral`, the body is not multiplied by the closing `)`; multiplication *inside* the body is still inserted where needed. For example, `product n=(1...5) 2n` becomes `product n=(1...5) 2 * n`. The expression after `(d/d x)` is likewise not multiplied by the derivative operator. Derivatives can be written `d/dx f(x)` or `(d/dx) f(x)` (any one-letter or Greek variable: `d/dt`, `d/dtheta`), and `f'` or `f''` without an argument means `f'(x)`, or `f'(t)` inside a definition like `g(t) = f'`. With `d/dx` written this way, `d` and `dx` can't also be a variable divided by another. Multi-letter names are handled by the name conversion below.
+Function calls `f(x)` are kept as calls, and keywords such as `for` are not treated as factors. After the bounds of `sum`, `product` or `integral`, the body is not multiplied by the closing `)`; multiplication *inside* the body is still inserted where needed. For example, `product n=(1...5) 2n` becomes `product n=(1...5) 2 * n`. The expression after `(d/d x)` is likewise not multiplied by the derivative operator. Derivatives can be written `d/dx f(x)` or `(d/dx) f(x)` (any one-letter or Greek variable: `d/dt`, `d/dtheta`). Note that `d/dx` takes everything after it, as in Text Mode: `d/dx f(x) + 1` is the derivative of `f(x) + 1`. For a function defined in the file, `df/dx` and `d/dx f` are shorthands for the derivative of `f` alone (`df/dx + 1` adds 1 after differentiating), unless `df` is a variable of its own. And `f'` or `f''` without an argument means `f'(x)`, or `f'(t)` inside a definition like `g(t) = f'`. With `d/dx` written this way, `d` and `dx` can't also be a variable divided by another. Multi-letter names are handled by the name conversion below.
+
+### Sums, products and integrals
+
+Write the body first and the bounds after `from`, so the parentheses show exactly what is summed:
+
+```
+y = sum(n^2 from n = 1 to 5) + 1        // (1 + 4 + 9 + 16 + 25) + 1
+y = product(k from k = 1 to 4)
+y = integral(t^2 from t = 0 to x)
+y = sum(sum(i*j from j = 1 to i) from i = 1 to 3)
+```
+
+Bounds take `to` or Desmos's `...` (`n = 1...10`). Text Mode's own form, `sum n=(1...5) n^2`, still works; there, nothing on the page shows where the body ends (in Desmos, `sum n=(1...5) n^2 + 1` adds 1 after summing).
 
 ### Variable names
 

@@ -264,22 +264,11 @@ TMC++ bundles its own build of DesModder's Text Mode library (`vendor/text-mode-
 
 ## Roadmap
 
-v3 (0.3.0) is the finished product, and the browser extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/nhnlifghhhlmngmkmcgmhedacocnfhkn). After v3: multiuser editing inside the panel, and a Desmos preview inside VS Code.
+v3 (0.3.x) is the current release, and the browser extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/nhnlifghhhlmngmkmcgmhedacocnfhkn). Next: Desmos Geometry, multiuser editing directly in the panel, a better panel editor, and a From graph that rebuilds loops and components instead of flat lines.
 
 | Milestone | State |
 | --- | --- |
-| M1 line compiler | done |
-| M2 classes, inline styles, labels, settings, playback, tables, tickers | done |
-| M3 browser extension with live compile, stable ids and the metadata note | done |
-| M4 decompile: rebuild TMC++ from a graph, with Desmos UI edits as inline overrides | done |
-| M5 components: `component Spring(A, B) { ... }` and `new Spring(...) as s1` | done |
-| M6 components inside components, `p.a.n` paths, stacked tails | done |
-| M7 list instances: `new Cell(i, j) for i = [1...9], j = [1...9] as cells` | done |
-| M8 round trip: "From graph" gives back `new` lines, `if` blocks, imports and component definitions | done |
-| M9 inline and block [if statements](docs/syntax/logic.md#conditionals) | done |
-| M10 merged ticker actions (`tick` in components) | dropped, not doing it |
-| M10 [scientific notation](docs/syntax/basics.md#scientific-notation): `3e-3`, `1.5E8` | done |
-| M11 ship v2: version 0.2.0, changelog, packaged extension and VS Code extension | done |
+| M1 to M11: v1 and v2, the line compiler through components, round trips, `if` and the v2 release | done, see [the earlier milestones](docs/milestones-v1-v2.md) |
 | M12 [libraries](docs/syntax/libraries.md): `import`, the Library panel, GitHub imports, built-in `std/styles`, `std/ui`, `std/shapes`, `std/easing`, `std/3d`, `std/color`, `std/orbits` | done |
 | M13 npm CLI: `tmcpp check`, `tmcpp preview` | done |
 | M14 [MCP server](#mcp-server) with the Desmos tab link | done (the eval of how well AI models write it is shelved) |
@@ -290,7 +279,13 @@ v3 (0.3.0) is the finished product, and the browser extension is on the [Chrome 
 | M18 current Text Mode, bundled: `\|x\|`, regressions, `id` | done |
 | M19 `fill 0` stays clickable | done |
 | M20 [syntax revamp](docs/syntax/macros.md): lambdas, macros, compile-time `for` loops, `while` as a ticker | done |
-| M21 live editing (the graph updates as you type, changing only what changed), and VS Code linked to the tab, so with Live Share everyone's graph follows the shared file | done; multiuser editing inside the panel comes after v3 |
+| M21 live editing (the graph updates as you type, changing only what changed), and VS Code linked to the tab, so with Live Share everyone's graph follows the shared file | done; multiuser directly in the panel is M24 |
+| M22 language fixes after 0.3.1: [`local`](docs/syntax/basics.md#folder-local-helpers-with-local) folder helpers, [`&&`, `\|\|`, `!`](docs/syntax/logic.md) as Desmos's own `and` / `or`, `d/dx` and a bare `f'`, `a_{1}` subscripts, names defined twice caught at compile time | done |
+| M23 Desmos Geometry: compile TMC++ to the [Geometry tool](https://www.desmos.com/geometry) (points, constructions, transformations), and From graph back | planned |
+| M24 direct multiuser: several people editing the same TMC++ in the panel at once, without VS Code and Live Share | planned |
+| M25 panel editor: the selection showed on the wrong rows (the cursor's row hid it), so copy and paste missed | done |
+| M26 generalising From graph: spot repeated lines in a graph and rebuild them as `for` loops, lists, macros and components, not one line per expression | planned |
+| M27 a Desmos preview inside VS Code | planned |
 
 ## License
 

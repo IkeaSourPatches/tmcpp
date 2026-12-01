@@ -2,7 +2,7 @@
 // squiggles, and autocomplete. createEditor returns an object shaped like the old <textarea>
 // (value, focus, setSelectionRange, addEventListener...) so the rest of the panel is unchanged.
 import { EditorState, Prec } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, hoverTooltip } from "@codemirror/view";
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, hoverTooltip, Decoration, ViewPlugin } from "@codemirror/view";
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, bracketMatching, indentOnInput } from "@codemirror/language";
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from "@codemirror/commands";
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
@@ -13,6 +13,7 @@ import { STYLE_WORDS, NAMED_COLORS } from "../../src/compile.js";
 import { findImports, parseImport } from "../../src/imports.js";
 import { STD } from "../../src/std/index.js";
 import { hover, completeMembers, definition, rename, format } from "../../src/language.js";
+import { derivativeSpans } from "../../src/derivatives.js";
 
 // ---------- highlighting ----------
 
@@ -92,7 +93,12 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "ui-monospace, Consolas, monospace", lineHeight: "1.5" },
   ".cm-content": { padding: "8px 0" },
   ".cm-gutters": { background: "#fafafa", border: "none", color: "#b0b4ba" },
-  ".cm-activeLine": { background: "#f5f9fd" },
+  // The selection is drawn on a layer behind the text, so an opaque active-line background would
+  // hide it on the cursor's row (a one-row selection showed nothing). Keep the tint translucent.
+  ".cm-activeLine": { background: "rgba(45, 112, 179, 0.05)" },
+  ".cm-tmcpp-dop": { color: "#6042a6", fontWeight: "600" },
+  ".cm-tmcpp-dbody": { background: "rgba(96, 66, 166, 0.07)", borderBottom: "1.5px solid rgba(96, 66, 166, 0.55)" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, .cm-content ::selection": { background: "#c7dcf3" },
   ".cm-activeLineGutter": { background: "#eef4fb", color: "#5a6270" },
   ".cm-tooltip-autocomplete": { fontSize: "12px" },
   ".cm-diagnostic": { fontSize: "12px" },
@@ -235,6 +241,25 @@ function completer(getLibraries) {
   };
 }
 
+// ---------- derivative scope ----------
+
+// d/dx takes everything after it (d/dx f(x) + 1 differentiates f(x) + 1), while df/dx and d/dx f
+// cover f alone. Show which: the operator in purple, what it differentiates underlined, and the
+// exact scope as a tooltip.
+function derivativeMarks(doc) {
+  const ranges = [];
+  for (const s of derivativeSpans(doc.toString())) {
+    const title = { title: s.what };
+    ranges.push(Decoration.mark({ class: "cm-tmcpp-dop", attributes: title }).range(s.op[0], s.op[1]));
+    if (s.body && s.body[1] > s.body[0]) ranges.push(Decoration.mark({ class: "cm-tmcpp-dbody", attributes: title }).range(s.body[0], s.body[1]));
+  }
+  return Decoration.set(ranges, true);
+}
+const derivatives = ViewPlugin.fromClass(class {
+  constructor(view) { this.decorations = derivativeMarks(view.state.doc); }
+  update(u) { if (u.docChanged) this.decorations = derivativeMarks(u.state.doc); }
+}, { decorations: (p) => p.decorations });
+
 // ---------- the editor ----------
 
 /**
@@ -254,6 +279,7 @@ export function createEditor(parent, { value = "", run, check, libraries = () =>
         tmcpp, syntaxHighlighting(highlight), theme, EditorState.tabSize.of(2),
         autocompletion({ override: [completer(libraries)], icons: false }),
         hoverDocs(libraries),
+        derivatives,
         lintGutter(),
         linter((v) => {
           const doc = v.state.doc;

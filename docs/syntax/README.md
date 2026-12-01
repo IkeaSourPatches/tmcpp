@@ -40,6 +40,7 @@ Every section of the reference. Looking for one keyword? Search this page (Ctrl+
     - [Folder-local helpers with `local`](basics.md#folder-local-helpers-with-local)
   - [Math](basics.md#math)
     - [Implicit multiplication](basics.md#implicit-multiplication)
+    - [Sums, products and integrals](basics.md#sums-products-and-integrals)
     - [Variable names](basics.md#variable-names)
     - [Double inequalities](basics.md#double-inequalities)
     - [Level curves of your own functions](basics.md#level-curves-of-your-own-functions)

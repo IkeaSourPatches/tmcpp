@@ -51,19 +51,75 @@ const DVAR = "(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda
 /**
  * Derivative shorthands Desmos and Text Mode don't take as written:
  * - d/dx, (d/dx), d/dtheta: Text Mode needs (d/d x), and dx alone would be renamed to d_x.
+ * - df/dx and d/dx f, for a function f defined in the file: ((d/d x) f(x)), bracketed because
+ *   Text Mode's (d/d x) takes everything after it. Not when df is a variable (vars).
  * - a bare f' (or f''): Desmos needs an argument, so it becomes f'(x), or f'(t) inside a
  *   definition with one parameter t, like g(t) = f'.
- * Strings are left alone. defs: functions defined in the file (see functionDefs).
+ * Strings are left alone. defs: functions defined in the file (see functionDefs); vars: names
+ * defined as plain variables.
  */
-export function rewriteDerivatives(math, defs) {
-  if (!/d\s*\/\s*d|'/.test(math)) return math;
+export function rewriteDerivatives(math, defs, vars = new Set()) {
+  if (!/d[A-Za-z0-9_]*\s*\/\s*d|'/.test(math)) return math;
   const own = /^\s*[A-Za-z][A-Za-z0-9_]*\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)\s*=(?!=)/.exec(math)?.[1] ?? "x";
   const dd = new RegExp(`(^|[^A-Za-z0-9_.])(\\(\\s*)?d\\s*/\\s*d\\s*(${DVAR})(?![A-Za-z0-9_])(\\s*\\))?`, "g");
   const prime = /(^|[^A-Za-z0-9_.])([A-Za-z][A-Za-z0-9_]*)('+)(?!\s*\()/g;
+  // df/dx -> (d/d x) f(x), and d/dx f -> (d/d x) f(x): only for functions defined in the file, so a
+  // variable df divided by dx keeps its meaning.
+  const dfdx = new RegExp(`(^|[^A-Za-z0-9_.])d([A-Za-z][A-Za-z0-9_]*)\\s*/\\s*d\\s*(${DVAR})(?![A-Za-z0-9_])`, "g");
+  const after = /\(d\/d ([A-Za-z]+)\)(\s*)([A-Za-z][A-Za-z0-9_]*)(?![A-Za-z0-9_('])/g;
   return math.split(/("(?:[^"\\]|\\.)*")/).map((part, i) => i % 2 ? part : part
+    .replace(dfdx, (all, pre, name, v) => (defs.has(name) && !vars.has(`d${name}`) ? `${pre}((d/d ${v}) ${name}(${v}))` : all))
     .replace(dd, (all, pre, open, v, close) => (open && !close) || (close && !open) ? all : `${pre}(d/d ${v})`)
+    .replace(after, (all, v, gap, name) => (defs.has(name) ? `((d/d ${v})${gap || " "}${name}(${v}))` : all))
     .replace(prime, (all, pre, name, marks) => (defs.has(name) ? `${pre}${name}${marks}(${own})` : all))
   ).join("");
+}
+
+/** Top-level index of the word `word` in s (not inside brackets or strings), or -1. */
+function topWord(s, word) {
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"') { i++; while (i < s.length && s[i] !== '"') i += s[i] === "\\" ? 2 : 1; continue; }
+    if (OPEN.includes(c)) depth++;
+    else if (CLOSE.includes(c)) depth--;
+    else if (!depth && s.startsWith(word, i) && !/[A-Za-z0-9_]/.test(s[i - 1] ?? "") && !/[A-Za-z0-9_]/.test(s[i + word.length] ?? "")) return i;
+  }
+  return -1;
+}
+
+/**
+ * sum(n^2 from n = 1 to 5), product(k from k = 1 to n), integral(t^2 from t = 0 to x): the body
+ * first, its scope closed by the parentheses. Text Mode writes these sum n=(1...5) n^2, so they
+ * become (sum n=(1...5) (n^2)), bracketed so the scope is the one written. Bounds take `to` or `...`.
+ * A call without a top-level `from` is left alone. Returns { math, error }.
+ */
+export function rewriteBigOps(math) {
+  if (!/\b(?:sum|product|integral)\s*\(/.test(math) || !/\bfrom\b/.test(math)) return { math };
+  const head = /(^|[^A-Za-z0-9_.])(sum|product|integral)\s*\(/g;
+  let s = math;
+  for (let guard = 0; guard < 50; guard++) {
+    // The last match first, so a sum inside another sum's body is rewritten before its outer one.
+    const all = [...s.matchAll(head)].filter((m) => {
+      const open = m.index + m[0].length - 1, close = closeParen(s, open);
+      return close > 0 && topWord(s.slice(open + 1, close), "from") !== -1;
+    });
+    const m = all.at(-1);
+    if (!m) break;
+    const open = m.index + m[0].length - 1, close = closeParen(s, open);
+    const inner = s.slice(open + 1, close), at = topWord(inner, "from");
+    const body = inner.slice(0, at).trim(), range = inner.slice(at + 4).trim();
+    const r = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.exec(range);
+    const to = r ? topWord(r[2], "to") : -1;
+    const dots = r && to === -1 ? r[2].indexOf("...") : -1;
+    if (!body || !r || (to === -1 && dots === -1)) {
+      return { math, error: `${m[2]}(... from ...) needs a variable and bounds, like ${m[2]}(n^2 from n = 1 to 5)` };
+    }
+    const lo = (to !== -1 ? r[2].slice(0, to) : r[2].slice(0, dots)).trim();
+    const hi = (to !== -1 ? r[2].slice(to + 2) : r[2].slice(dots + 3)).trim();
+    s = `${s.slice(0, m.index + m[1].length)}(${m[2]} ${r[1]}=(${lo}...${hi}) (${body}))${s.slice(close + 1)}`;
+  }
+  return { math: s };
 }
 
 /** Collect functions defined as name(args) = ..., keyed by name, first definition wins. */

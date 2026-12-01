@@ -583,6 +583,12 @@ test("d/dx and a bare f' are written the way Text Mode and Desmos need", () => {
   assert.equal(last("y = f''"), "y = f''(x);");
   assert.equal(last("g(t) = f' + 1"), "g(t) = f'(t) + 1;");
   assert.equal(last("y = f'(x)"), "y = f'(x);");
+  // df/dx and d/dx f, bracketed so a following + 1 isn't differentiated too.
+  assert.equal(last("y = df/dx + 1"), "y = ((d/d x) f(x)) + 1;");
+  assert.equal(last("y = d/dt f"), "y = ((d/d t) f(t));");
+  assert.equal(last("g(t) = df/dt"), "g(t) = ((d/d t) f(t));");
+  // A variable named df keeps df/dx a division.
+  assert.equal(last("df = 2\ndx = 3\nq = df/dx"), "q = d_f/d_x;");
 });
 
 test("a name defined twice is an error; graph variables are not", () => {
@@ -631,4 +637,24 @@ test("private library names stay inside the library", () => {
   assert.match(run('import { _scale } from "lib"').errors[0].message, /'_scale' is private to 'lib'/);
   assert.match(run('import "lib" as L\ny = L._scale(x)').errors[0].message, /'L._scale' is private/);
   assert.match(run('import "lib"\ny = x ._faint').errors[0].message, /private helpers of a library/);
+});
+
+test("derivativeSpans finds what each d/dx differentiates, for the editor", async () => {
+  const { derivativeSpans } = await import("../src/derivatives.js");
+  const src = 'f(x) = x^2\ny = d/dx f(x) + 1\ny = df/dx + 1\ny = d/dt f\ny = (d/dx) x^3 #red\nz = {x > 0: d/dx f(x), 0}\nP = (1, 1) label "d/dx f" // d/dx';
+  const got = derivativeSpans(src).map((s) => [src.slice(...s.op), s.body && src.slice(...s.body)]);
+  assert.deepEqual(got, [["d/dx", "f(x) + 1"], ["df/dx", null], ["d/dt", "f"], ["(d/dx)", "x^3"], ["d/dx", "f(x)"]]);
+  // A variable named df keeps df/dx a division, so nothing is marked.
+  assert.deepEqual(derivativeSpans("f(x) = x\ndf = 2\nq = df/dx"), []);
+});
+
+test("sum, product and integral take (body from n = a to b)", () => {
+  const last = (src) => ok(src).split("\n").at(-1);
+  assert.equal(last("y = sum(n^2 from n = 1 to 5) + 1"), "y = (sum n=(1...5) (n^2)) + 1;");
+  assert.equal(last("y = product(k from k = 1 to 4)"), "y = (product k=(1...4) (k));");
+  assert.equal(last("y = integral(t^2 from t = 0 to x)"), "y = (integral t=(0...x) (t^2));");
+  assert.equal(last("y = sum(n from n = 1...10)"), "y = (sum n=(1...10) (n));");
+  assert.equal(last("y = sum(sum(i*j from j = 1 to i) from i = 1 to 3)"), "y = (sum i=(1...3) ((sum j=(1...i) (i*j))));");
+  assert.equal(last("y = sum n=(1...5) n^2"), "y = sum n=(1...5) n^2;"); // Text Mode's own form still works
+  assert.match(compile("y = sum(n^2 from n)").errors[0].message, /needs a variable and bounds/);
 });
