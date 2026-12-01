@@ -46,6 +46,26 @@ export function rewriteDoubleInequality(math) {
   return { math: `max(${a} - ${m}, ${m} - ${b}) ${strict} 0`, note: "double inequality drawn as max(...) < 0" };
 }
 
+const DVAR = "(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|rho|sigma|tau|upsilon|phi|chi|psi|omega|[A-Za-z])";
+
+/**
+ * Derivative shorthands Desmos and Text Mode don't take as written:
+ * - d/dx, (d/dx), d/dtheta: Text Mode needs (d/d x), and dx alone would be renamed to d_x.
+ * - a bare f' (or f''): Desmos needs an argument, so it becomes f'(x), or f'(t) inside a
+ *   definition with one parameter t, like g(t) = f'.
+ * Strings are left alone. defs: functions defined in the file (see functionDefs).
+ */
+export function rewriteDerivatives(math, defs) {
+  if (!/d\s*\/\s*d|'/.test(math)) return math;
+  const own = /^\s*[A-Za-z][A-Za-z0-9_]*\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)\s*=(?!=)/.exec(math)?.[1] ?? "x";
+  const dd = new RegExp(`(^|[^A-Za-z0-9_.])(\\(\\s*)?d\\s*/\\s*d\\s*(${DVAR})(?![A-Za-z0-9_])(\\s*\\))?`, "g");
+  const prime = /(^|[^A-Za-z0-9_.])([A-Za-z][A-Za-z0-9_]*)('+)(?!\s*\()/g;
+  return math.split(/("(?:[^"\\]|\\.)*")/).map((part, i) => i % 2 ? part : part
+    .replace(dd, (all, pre, open, v, close) => (open && !close) || (close && !open) ? all : `${pre}(d/d ${v})`)
+    .replace(prime, (all, pre, name, marks) => (defs.has(name) ? `${pre}${name}${marks}(${own})` : all))
+  ).join("");
+}
+
 /** Collect functions defined as name(args) = ..., keyed by name, first definition wins. */
 export function functionDefs(statements) {
   const defs = new Map();

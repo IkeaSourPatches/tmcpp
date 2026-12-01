@@ -9,7 +9,7 @@ import { specializeLoops } from "./specialize.js";
 import { lowerLambdas } from "./lambdas.js";
 import { scopeLocals } from "./locals.js";
 import { rewriteLogic } from "./logic.js";
-import { rewriteDoubleInequality, rewriteRedefinition, rewriteSegments, functionDefs, rewriteRestrictions, bracketComprehensions, checkCalls, checkDefinitions } from "./rewrite.js";
+import { rewriteDoubleInequality, rewriteRedefinition, rewriteSegments, functionDefs, rewriteRestrictions, bracketComprehensions, checkCalls, checkDefinitions, rewriteDerivatives } from "./rewrite.js";
 import { fnv1a } from "./meta.js";
 import { lowerConditionals, isConditionalHeader } from "./conditionals.js";
 import { expandComponents } from "./components.js";
@@ -791,6 +791,7 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
     const dbl = rewriteDoubleInequality(math);
     if (dbl.error) errors.push({ line, message: dbl.error });
     else math = dbl.math;
+    math = rewriteDerivatives(math, fnDefs); // d/dx -> (d/d x), bare f' -> f'(x)
     const redef = rewriteRedefinition(math, line, fnDefs);
     if (redef.note) warnings.push({ line, message: redef.note });
     math = redef.math;

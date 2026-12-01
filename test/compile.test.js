@@ -573,6 +573,18 @@ test("&&, ||, ! (and, or, not) reach Desmos as its own and/or", async () => {
   assert.equal(ok("v = if a > 0 then 1 else 0"), "v = {a > 0: 1, 0};");
 });
 
+test("d/dx and a bare f' are written the way Text Mode and Desmos need", () => {
+  const last = (src) => ok("f(x) = x^2\n" + src).split("\n").at(-1);
+  assert.equal(last("y = d/dx f(x)"), "y = (d/d x) f(x);");
+  assert.equal(last("y = (d/dx) (d/dx) x^3"), "y = (d/d x) (d/d x) x^3;");
+  assert.equal(last("y = d/dtheta sin(theta)"), "y = (d/d theta) sin(theta);");
+  assert.equal(last("y = (d/d x) f(x)"), "y = (d/d x) f(x);");
+  assert.equal(last("y = f'"), "y = f'(x);");
+  assert.equal(last("y = f''"), "y = f''(x);");
+  assert.equal(last("g(t) = f' + 1"), "g(t) = f'(t) + 1;");
+  assert.equal(last("y = f'(x)"), "y = f'(x);");
+});
+
 test("a name defined twice is an error; graph variables are not", () => {
   const errs = (src) => compile(src, { defaultSettings: {}, watermark: false }).errors.map((e) => `${e.line}: ${e.message}`);
   assert.deepEqual(errs('folder "a" {\n  let R = 2\n}\nfolder "b" {\n  let R = 3\n}'),

@@ -87,7 +87,7 @@ TMC requires an explicit `*`; TMC++ inserts it.
 | `2(x)` | `2 * (x)` |
 | `.5` | `0.5` (TMC needs the leading zero) |
 
-Function calls `f(x)` are kept as calls, and keywords such as `for` are not treated as factors. After the bounds of `sum`, `product` or `integral`, the body is not multiplied by the closing `)`; multiplication *inside* the body is still inserted where needed. For example, `product n=(1...5) 2n` becomes `product n=(1...5) 2 * n`. The expression after `(d/d x)` is likewise not multiplied by the derivative operator. Multi-letter names are handled by the name conversion below.
+Function calls `f(x)` are kept as calls, and keywords such as `for` are not treated as factors. After the bounds of `sum`, `product` or `integral`, the body is not multiplied by the closing `)`; multiplication *inside* the body is still inserted where needed. For example, `product n=(1...5) 2n` becomes `product n=(1...5) 2 * n`. The expression after `(d/d x)` is likewise not multiplied by the derivative operator. Derivatives can be written `d/dx f(x)` or `(d/dx) f(x)` (any one-letter or Greek variable: `d/dt`, `d/dtheta`), and `f'` or `f''` without an argument means `f'(x)`, or `f'(t)` inside a definition like `g(t) = f'`. With `d/dx` written this way, `d` and `dx` can't also be a variable divided by another. Multi-letter names are handled by the name conversion below.
 
 ### Variable names
 
