@@ -37,3 +37,23 @@ image "pic" @{ width: 5, height: 5, center: (0, 0) }
   assert.deepEqual(r.errors, []);
   assert.deepEqual(parse(r.tmc), []);
 });
+
+test("tmcpp new writes the hello world; a missing file is a plain message, not a stack trace", async () => {
+  const { execFileSync, spawnSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync, existsSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const cli = new URL("../src/cli.js", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+  const dir = mkdtempSync(join(tmpdir(), "tmcpp-new-"));
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: "utf8" });
+  const missing = run("graph.tmcpp");
+  assert.equal(missing.status, 1);
+  assert.equal(missing.stderr.trim(), "tmcpp: graph.tmcpp doesn't exist. Make a starter graph with:  tmcpp new graph.tmcpp");
+  assert.equal(run("check", "graph.tmcpp").status, 1);
+  assert.equal(run("new").status, 0);
+  assert.equal(readFileSync(join(dir, "graph.tmcpp"), "utf8"), readFileSync(new URL("../examples/hello.tmcpp", import.meta.url), "utf8"));
+  assert.match(run("new").stderr, /already exists/);
+  const compiled = run("graph.tmcpp");
+  assert.equal(compiled.status, 0, compiled.stderr);
+  assert.ok(existsSync(join(dir, "graph.tmcpp")));
+});

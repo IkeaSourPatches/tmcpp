@@ -1,7 +1,7 @@
 {
   "name": "tmcpp",
   "displayName": "TMC++",
-  "description": "TMC with Classes: syntax highlighting, live compile errors and compiled TMC for .tmcpp files (Desmos graphs as code, via DesModder Text Mode).",
+  "description": "TMC with Classes, a language that compiles to Desmos: syntax highlighting, live compile errors and compiled TMC for .tmcpp files.",
   "version": "0.3.1",
   "icon": "icon.png",
   "publisher": "IkeaSourPatches",
