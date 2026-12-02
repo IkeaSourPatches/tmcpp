@@ -7,7 +7,7 @@
 
 # TMC with Classes (TMC++)
 
-**Desmos graphs as code, with classes.** TMC++ is a preprocessor for [DesModder](https://www.desmodder.com/)'s Text Mode (TMC): it adds CSS-style classes, one-word styles, labels, slider shorthand, reusable components, conditionals, action shortcuts and libraries, then compiles to plain TMC. A browser extension compiles it live inside desmos.com, a VS Code extension checks it as you type, and an [MCP server](#mcp-server) lets AI apps write graphs straight into your Desmos tab.
+**Desmos graphs as code.** TMC++ is a language that compiles to Desmos through [DesModder](https://www.desmodder.com/)'s Text Mode (TMC): components, loops, macros, lambdas, libraries and readable maths, on top of CSS-style classes, one-word styles, labels and slider shorthand. A browser extension compiles it live inside desmos.com, a VS Code extension checks it as you type, and an [MCP server](#mcp-server) lets AI apps write graphs straight into your Desmos tab.
 
 The name is a nod to C++, which started life as "C with Classes".
 

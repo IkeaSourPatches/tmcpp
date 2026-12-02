@@ -1,7 +1,7 @@
 {
   "name": "@ikeasourpatches/tmcpp",
   "version": "0.3.1",
-  "description": "TMC with Classes: a preprocessor for DesModder's Text Mode for Desmos, with classes, one-word styles, components, conditionals, actions and libraries. Includes a CLI that compiles, checks and previews, and an MCP server for AI apps.",
+  "description": "TMC with Classes: a language that compiles to Desmos through DesModder's Text Mode, with components, loops, macros, lambdas, libraries and readable maths. Includes a CLI that compiles, checks and previews, and an MCP server for AI apps.",
   "keywords": [
     "desmos",
     "desmodder",
