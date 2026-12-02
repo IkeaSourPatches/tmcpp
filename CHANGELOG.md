@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`local` in folders:** `local R = 140` is a hidden helper only its folder sees, renamed after the folder (`R_spherebody`), so folders can reuse helper names.
+- **`&&`, `||` and `!`** (or `and`, `or`, `not`) in conditions, restrictions and list filters. They reach Desmos as its own `and` and `or`; `!` is pushed inward and flips comparisons (`!(a > 0)` is `a <= 0`).
+- **Readable sums, products and integrals:** `sum(n^2 from n = 1 to 5)`, `product(...)`, `integral(t^2 from t = 0 to x)`, with `int` as a short form and `dx` naming the variable (`int(x^2 dx from 0 to 3)`). The parentheses show what is summed; Text Mode's `sum n=(1...5)` still works.
+- **Derivative shorthands:** `d/dx` without the space, `d/dtheta`, `df/dx` and `d/dx f` for a function in the file, and a bare `f'` (`f'(x)`, or `f'(t)` inside `g(t) = f'`).
+- **The panel shows what each derivative covers:** the operator in purple, its operand underlined, and the scope as a tooltip.
+- **New checks:** a name defined twice is an error (Desmos rejects every definition of it, which could blank a graph), and a plain variable that depends on x is a warning (`f = x^2` makes `f(x)` mean f times x).
+
+### Fixed
+
+- A sum, product, integral or comprehension variable named like a parameter of its function (`f(n) = sum(n^2 from n = 1 to n)`), or used in its own bounds, is renamed in its scope; Desmos refused it ("You can't use 'n' as an index because it's already defined").
+- A component or macro parameter no longer pastes over a sum index, comprehension variable, lambda parameter or `with` name of the same name, and is now filled in after `...` (`[1...n]`).
+- `a_{1}` kept its braces and lost its underscore (`a{1}`); it compiles to `a_1`.
+- In the panel, the cursor's row hid the selection, so a one-row selection didn't show and drags looked a row off.
+
+### Docs
+
+- Commit conventions in CONTRIBUTING.md, and a CLAUDE.md with notes for AI assistants. The roadmap lists the next milestones (Desmos Geometry, multiuser in the panel, a From graph that rebuilds loops); M1 to M11 moved to `docs/milestones-v1-v2.md`.
+
 ## 0.3.1 (2026-11-29)
 
 Everything since v3 shipped: loops in components, macros in libraries, two new built-in libraries, and a round of compiler fixes.

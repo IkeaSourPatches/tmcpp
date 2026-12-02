@@ -50,3 +50,14 @@ The release steps, the first Chrome Web Store upload and the CI publishing workf
 ## Pull requests
 
 Keep them focused on one thing and fill in the template. Small pull requests get reviewed faster.
+
+## Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`.
+
+- **type**: `feat` (new syntax or feature), `fix` (a bug), `docs`, `test`, `refactor` (no change in behaviour), `perf`, `build` (bundles, `npm run build:*`), `ci` (workflows), `chore` (everything else, like version bumps).
+- **scope**, optional: the part touched: `compiler`, `panel`, `vscode`, `cli`, `mcp`, `std`, `docs`, `release`.
+- **summary**: imperative, lower case, no full stop, at most about 70 characters: `fix(compiler): rename a sum index that clashes with a parameter`.
+- **body**, optional, after a blank line: what was wrong and why this fixes it, wrapped at about 72 characters.
+- A change that breaks existing TMC++ code gets `!` after the type (`feat(compiler)!: ...`) and a `BREAKING CHANGE:` line in the body.
+- One logical change per commit. Don't commit `src/std/index.js` when the build only rewrote it.
