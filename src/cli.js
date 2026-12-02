@@ -2,7 +2,7 @@
 // tmcpp: compile, check and preview TMC++ files. Run `tmcpp --help` for the commands.
 // Imports resolve before compiling: ./relative files from disk, gh:user/repo/path@ref and
 // https:// URLs from the network, std/... from the bundled libraries.
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { decodeSource } from "./decode.js";
 import { compileFile } from "./load-node.js";
 
@@ -12,6 +12,7 @@ function version() {
 
 const HELP = `tmcpp ${version()}: compile TMC++ to DesModder Text Mode (TMC)
 
+  tmcpp new [graph.tmcpp]           write a starter graph (the hello world example) to try the rest on
   tmcpp graph.tmcpp                 print the compiled TMC, or errors with line numbers
   tmcpp compile graph.tmcpp         the same, spelled out
   tmcpp < graph.tmcpp               read the source from standard input
@@ -58,6 +59,28 @@ async function compileCmd(path) {
 }
 
 if (cmd === "--help" || cmd === "-h" || cmd === "help") { console.log(HELP); process.exit(0); }
+
+// A file that isn't there gets a plain message instead of Node's stack trace: people copy the
+// README's commands, which use graph.tmcpp, before they have one.
+const FILE_COMMANDS = new Set(["compile", "check", "preview", "fmt", "describe"]);
+const fileArg = FILE_COMMANDS.has(cmd)
+  ? argv.slice(1).find((a) => /\.tmc(pp)?$/i.test(a)) ?? argv.slice(1).find((a) => !a.startsWith("-"))
+  : cmd && !cmd.startsWith("-") && !["new", "mcp", "pair"].includes(cmd) ? cmd : undefined;
+if (fileArg !== undefined && !existsSync(fileArg)) {
+  console.error(`tmcpp: ${fileArg} doesn't exist. Make a starter graph with:  tmcpp new ${fileArg}`);
+  process.exit(1);
+}
+
+if (cmd === "new") {
+  const file = argv.slice(1).find((a) => !a.startsWith("-")) ?? "graph.tmcpp";
+  if (existsSync(file)) {
+    console.error(`tmcpp: ${file} already exists; pick another name (tmcpp new other.tmcpp)`);
+    process.exit(1);
+  }
+  writeFileSync(file, readFileSync(new URL("../examples/hello.tmcpp", import.meta.url), "utf8"));
+  console.log(`Wrote ${file}, a hello world that writes itself. Next:\n  tmcpp ${file}          compile it\n  tmcpp check ${file}    validate it`);
+  process.exit(0);
+}
 if (cmd === "--version" || cmd === "-v") { console.log(version()); process.exit(0); }
 
 if (cmd === "check") {

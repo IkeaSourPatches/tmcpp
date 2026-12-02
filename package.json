@@ -36,6 +36,7 @@
     "CHANGELOG.md",
     "docs/syntax.md",
     "docs/syntax/",
+    "examples/hello.tmcpp",
     "src/",
     "vendor/"
   ],

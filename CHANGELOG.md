@@ -9,6 +9,7 @@
 - **Readable sums, products and integrals:** `sum(n^2 from n = 1 to 5)`, `product(...)`, `integral(t^2 from t = 0 to x)`, with `int` as a short form and `dx` naming the variable (`int(x^2 dx from 0 to 3)`). The parentheses show what is summed; Text Mode's `sum n=(1...5)` still works.
 - **Derivative shorthands:** `d/dx` without the space, `d/dtheta`, `df/dx` and `d/dx f` for a function in the file, and a bare `f'` (`f'(x)`, or `f'(t)` inside `g(t) = f'`).
 - **The panel shows what each derivative covers:** the operator in purple, its operand underlined, and the scope as a tooltip.
+- **`tmcpp new [file]`** writes the hello world example as a starter graph, so the README's commands work when copied in order. A missing file is now a one-line message pointing to it, not a Node stack trace.
 - **New checks:** a name defined twice is an error (Desmos rejects every definition of it, which could blank a graph), and a plain variable that depends on x is a warning (`f = x^2` makes `f(x)` mean f times x).
 
 ### Fixed

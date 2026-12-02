@@ -40,6 +40,7 @@ The same graph in plain TMC needs a nested `@{ }` style block on almost every li
 ## Install
 
 ```sh
+npx @ikeasourpatches/tmcpp new graph.tmcpp    # a starter graph to try the rest on (the hello world)
 npx @ikeasourpatches/tmcpp graph.tmcpp        # compile once, nothing to install
 npm install -g @ikeasourpatches/tmcpp         # or install the tmcpp command
 tmcpp graph.tmcpp > graph.tmc
