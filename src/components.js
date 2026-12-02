@@ -78,6 +78,57 @@ export function wrap(arg) {
   return `(${arg})`;
 }
 
+const BR_OPEN = "([{", BR_CLOSE = ")]}";
+
+/** Where the bracket group around `at` starts (after its opener) and ends (at its closer). */
+function groupAround(text, at) {
+  let depth = 0, start = 0, end = text.length;
+  for (let i = at - 1; i >= 0; i--) {
+    if (BR_CLOSE.includes(text[i])) depth++;
+    else if (BR_OPEN.includes(text[i])) { if (depth === 0) { start = i + 1; break; } depth--; }
+  }
+  depth = 0;
+  for (let i = at; i < text.length; i++) {
+    if (BR_OPEN.includes(text[i])) depth++;
+    else if (BR_CLOSE.includes(text[i])) { if (depth === 0) { end = i; break; } depth--; }
+  }
+  return [start, end];
+}
+
+/**
+ * Names bound inside the text, with the stretch where each one means the bound variable, so a
+ * parameter that shares the name doesn't paste over it (component C(n) { w = sum n=(1...3) n }):
+ * sum/product/integral n=(...) body, sum(body from n = a to b), [e for n = L], (n) => body,
+ * e with n = .... Each scope runs to the end of the bracket group around it; the bounds, the list
+ * and the value after `with` stay outside, so they can still use the parameter.
+ */
+function bindings(text) {
+  const out = [];
+  const bare = text.replace(/"(?:[^"\\]|\\.)*"/g, (s) => " ".repeat(s.length));
+  const add = (name, at, from, to) => out.push({ name, at, from, to });
+  for (const m of bare.matchAll(/\b(?:sum|product|integral)\s+([A-Za-z][A-Za-z0-9_]*)\s*=\s*\(/g)) {
+    const at = m.index + m[0].indexOf(m[1]);
+    let depth = 0, close = -1;
+    for (let i = m.index + m[0].length - 1; i < bare.length; i++) {
+      if (BR_OPEN.includes(bare[i])) depth++;
+      else if (BR_CLOSE.includes(bare[i]) && --depth === 0) { close = i; break; }
+    }
+    if (close !== -1) add(m[1], at, close + 1, groupAround(bare, at)[1]);
+  }
+  for (const m of bare.matchAll(/\b(from|for|with)\s+([A-Za-z][A-Za-z0-9_]*)\s*(?:=(?![=>])|\bin\b)/g)) {
+    const at = m.index + m[0].indexOf(m[2], m[1].length);
+    add(m[2], at, groupAround(bare, m.index)[0], m.index);
+  }
+  for (const m of bare.matchAll(/(?:\(([^()]*)\)|\b([A-Za-z][A-Za-z0-9_]*))\s*=>/g)) {
+    const arrow = m.index + m[0].length;
+    for (const p of (m[1] ?? m[2]).split(",")) {
+      const name = p.trim();
+      if (/^[A-Za-z][A-Za-z0-9_]*$/.test(name)) add(name, m.index + m[0].indexOf(name), arrow, groupAround(bare, m.index)[1]);
+    }
+  }
+  return out;
+}
+
 /**
  * Replace identifiers using `lookup(name) -> text | undefined`. Strings are left alone except
  * inside `${...}`; names right after `.` (P.x, .class) or `#` (#colour) are never touched.
@@ -94,6 +145,8 @@ const glued = (prev, value) => (prev && /[0-9.]/.test(prev) && /^[0-9.]/.test(va
 
 export function substitute(text, lookup, member = null) {
   let out = "";
+  const bound = /\b(?:sum|product|integral|from|for|with)\b|=>/.test(text) ? bindings(text) : [];
+  const isBound = (name, i) => bound.some((b) => b.name === name && (i === b.at || (i >= b.from && i < b.to)));
   for (let i = 0; i < text.length;) {
     const c = text[i];
     if (c === '"') {
@@ -114,7 +167,8 @@ export function substitute(text, lookup, member = null) {
     if (m) {
       const name = m[0];
       const prev = text[i - 1];
-      if (prev === "." || prev === "#" || (prev && /[A-Za-z0-9_]/.test(prev) && !/[0-9]/.test(prev))) {
+      const member_ = prev === "." && text.slice(Math.max(0, i - 3), i) !== "..."; // P.x, but not [1...n]
+      if (member_ || prev === "#" || (prev && /[A-Za-z0-9_]/.test(prev) && !/[0-9]/.test(prev))) {
         out += name; i += name.length; continue;
       }
       if (member) {
@@ -124,7 +178,7 @@ export function substitute(text, lookup, member = null) {
           if (r !== undefined) { out += glued(prev, r); i += mm[0].length; continue; }
         }
       }
-      const r = lookup(name);
+      const r = isBound(name, i) ? undefined : lookup(name);
       out += r === undefined ? name : glued(prev, r);
       i += name.length;
       continue;

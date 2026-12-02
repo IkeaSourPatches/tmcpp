@@ -673,3 +673,28 @@ test("a variable that depends on x gets a warning: f(x) would multiply", () => {
     assert.deepEqual(warns(fine), [], fine);
   }
 });
+
+test("a parameter doesn't paste over a sum index, comprehension, lambda or with that shares its name", () => {
+  const lines = (src) => ok(src).split("\n");
+  const c = lines("component C(n) {\n  v = sum k=(1...3) k * n\n  w = sum n=(1...n) n\n  s = sum(n^2 from n = 1 to n)\n  L = filter([1...9], (n) => n > 3)\n  u = n + 1 with n = 2\n}\nnew C(5) as c1");
+  assert.ok(c.includes("v_c1 = sum k=(1...3) k * 5;"));
+  assert.ok(c.includes("w_c1 = sum n=(1...(5)) n;"), c.join("\n")); // the bound takes the parameter, the index stays
+  assert.ok(c.includes("s_c1 = (sum n=(1...5) (n^2));"), c.join("\n"));
+  assert.ok(c.includes("L_c1 = [1...9][[1...9] > 3];"), c.join("\n"));
+  assert.ok(c.includes("u_c1 = n + 1 with n = 2;"), c.join("\n"));
+  assert.ok(lines("macro M(n) {\n  v_n = sum n=(1...n) n\n}\nM(5)").includes("v_n = sum n=(1...(5)) n;"));
+  assert.ok(lines("component C(i) {\n  L = [i^2 for i = [1...i]]\n}\nnew C(4) as c1").includes("L_c1 = [i^2 for i = [1...(4)]];"));
+  // int(... dx ...) binds x: no "depends on x" warning.
+  assert.deepEqual(compile("s = int(x^2 dx from 0 to 3)", { defaultSettings: {}, watermark: false }).warnings, []);
+});
+
+test("a bound variable that clashes with a parameter or its own bounds is renamed (Desmos refuses it)", () => {
+  const last = (src) => ok(src).split("\n").at(-1);
+  assert.equal(last("f(n) = sum(n^2 from n = 1 to n)"), "f(n) = (sum n_sum1=(1...n) (n_sum1^2));");
+  assert.equal(last("f(n) = sum n=(1...n) n"), "f(n) = sum n_sum1=(1...n) n_sum1;");
+  assert.equal(last("g(k) = product(k from k = 1 to 3)"), "g(k) = (product k_pro1=(1...3) (k_pro1));");
+  assert.equal(last("h(t) = int(t^2 dt from 0 to t)"), "h(t) = (integral t_int1=(0...t) (t_int1^2));");
+  assert.equal(last("q(i) = [i^2 for i = [1...i]]"), "q(i) = [i_for1^2 for i_for1 = [1...i]];");
+  assert.equal(last("n = 3\nv = sum(n from n = 1 to n)"), "v = (sum n_sum1=(1...n) (n_sum1));");
+  assert.equal(last("v = sum(n from n = 1 to 3)"), "v = (sum n=(1...3) (n));"); // no clash, no rename
+});

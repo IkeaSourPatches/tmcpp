@@ -9,7 +9,7 @@ import { specializeLoops } from "./specialize.js";
 import { lowerLambdas } from "./lambdas.js";
 import { scopeLocals } from "./locals.js";
 import { rewriteLogic } from "./logic.js";
-import { rewriteDoubleInequality, rewriteRedefinition, rewriteSegments, functionDefs, rewriteRestrictions, bracketComprehensions, checkCalls, checkDefinitions, rewriteDerivatives, rewriteBigOps } from "./rewrite.js";
+import { rewriteDoubleInequality, rewriteRedefinition, rewriteSegments, functionDefs, rewriteRestrictions, bracketComprehensions, checkCalls, checkDefinitions, rewriteDerivatives, rewriteBigOps, renameClashingBinders } from "./rewrite.js";
 import { fnv1a } from "./meta.js";
 import { lowerConditionals, isConditionalHeader } from "./conditionals.js";
 import { expandComponents } from "./components.js";
@@ -558,7 +558,7 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
     if (!m || st.orphan || /^(?:x|y|r|theta)$/.test(m[1])) continue;
     const at = findTailStart(m[2]), rhs = (at === -1 ? m[2] : m[2].slice(0, at)).replace(/"(?:[^"\\]|\\.)*"/g, '""');
     if (!/(^|[^A-Za-z0-9_.])x(?![A-Za-z0-9_])/.test(rhs)) continue;
-    if (/\b(?:for|from)\s+x\b|\bx\s*=>|\(\s*x\s*(?:,[^()]*)?\)\s*=>|\bx\s*=\s*\(|\bd\s*\/\s*d\s*x\b/.test(rhs)) continue;
+    if (/\b(?:for|from)\s+x\b|\bx\s*=>|\(\s*x\s*(?:,[^()]*)?\)\s*=>|\bx\s*=\s*\(|\bd\s*\/\s*d\s*x\b|\bdx\b/.test(rhs)) continue; // dx binds x too: int(x^2 dx from 0 to 3)
     warnings.push({ line: st.line, message: `'${m[1]}' depends on x but isn't a function, so ${m[1]}(x) would mean ${m[1]} times x. To define a function, write ${m[1]}(x) = ${rhs.trim().slice(0, 40)}` });
   }
   // A leading _ marks a private library helper; Desmos can't spell it, so it means nothing here.
@@ -806,6 +806,7 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
     if (big.error) errors.push({ line, message: big.error });
     else math = big.math;
     math = rewriteDerivatives(math, fnDefs, varDefs); // d/dx -> (d/d x), bare f' -> f'(x)
+    math = renameClashingBinders(math); // f(n) = sum n=... -> sum n_sum1=... (Desmos refuses the clash)
     const redef = rewriteRedefinition(math, line, fnDefs);
     if (redef.note) warnings.push({ line, message: redef.note });
     math = redef.math;

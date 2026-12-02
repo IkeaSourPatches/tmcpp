@@ -131,6 +131,72 @@ export function rewriteBigOps(math) {
   return { math: s };
 }
 
+/** Where the bracket group around `at` ends (at its closer), or the end of s. */
+function groupEnd(s, at) {
+  let depth = 0;
+  for (let i = at; i < s.length; i++) {
+    if (OPEN.includes(s[i])) depth++;
+    else if (CLOSE.includes(s[i])) { if (depth === 0) return i; depth--; }
+  }
+  return s.length;
+}
+/** Where the bracket group around `at` starts (just after its opener), or 0. */
+function groupStart(s, at) {
+  let depth = 0;
+  for (let i = at - 1; i >= 0; i--) {
+    if (CLOSE.includes(s[i])) depth++;
+    else if (OPEN.includes(s[i])) { if (depth === 0) return i + 1; depth--; }
+  }
+  return 0;
+}
+/** Replace the token `name` with `to` in s[from, to), not after a single dot (P.x). */
+function renameRange(s, from, end, name, to) {
+  const word = new RegExp(`(^|[^A-Za-z0-9_.]|\\.\\.\\.)${name}(?![A-Za-z0-9_])`, "g");
+  return s.slice(0, from) + s.slice(from, end).replace(word, (all, pre) => pre + to) + s.slice(end);
+}
+const hasToken = (s, name) => new RegExp(`(^|[^A-Za-z0-9_.]|\\.\\.\\.)${name}(?![A-Za-z0-9_])`).test(s);
+
+/**
+ * Desmos refuses a sum, product, integral or comprehension variable that shares its name with a
+ * parameter of the function it is in (f(n) = sum n=(1...n) n: "You can't use 'n' as an index
+ * because it's already defined"), or that its own bounds use. The meaning is clear, so the bound
+ * variable is renamed in its own scope: f(n) = sum n_sum1=(1...n) n_sum1.
+ */
+export function renameClashingBinders(math) {
+  if (!/\b(?:sum|product|integral|for)\b/.test(math)) return math;
+  const head = /^\s*[A-Za-z][A-Za-z0-9_]*\(([^()]*)\)\s*=(?!=)/.exec(math);
+  const params = new Set(head ? head[1].split(",").map((p) => p.trim()).filter(Boolean) : []);
+  let s = math, count = 0;
+  for (let guard = 0; guard < 50; guard++) {
+    let changed = false;
+    for (const m of s.matchAll(/\b(sum|product|integral)\s+([A-Za-z][A-Za-z0-9_]*)\s*=\s*\(/g)) {
+      const open = m.index + m[0].length - 1, close = closeParen(s, open);
+      if (close < 0) continue;
+      const name = m[2];
+      if (!params.has(name) && !hasToken(s.slice(open + 1, close), name)) continue;
+      const to = `${name}_${m[1].slice(0, 3)}${++count}`;
+      const at = m.index + m[0].indexOf(name, m[1].length);
+      s = renameRange(s, close + 1, groupEnd(s, close + 1), name, to);
+      s = s.slice(0, at) + to + s.slice(at + name.length);
+      changed = true;
+      break;
+    }
+    if (changed) continue;
+    for (const m of s.matchAll(/\bfor\s+([A-Za-z][A-Za-z0-9_]*)\s*=/g)) {
+      const name = m[1];
+      if (!params.has(name)) continue;
+      const to = `${name}_for${++count}`;
+      const start = groupStart(s, m.index), at = m.index + m[0].indexOf(name, 3);
+      s = s.slice(0, at) + to + s.slice(at + name.length);
+      s = renameRange(s, start, m.index, name, to);
+      changed = true;
+      break;
+    }
+    if (!changed) break;
+  }
+  return s;
+}
+
 /** Collect functions defined as name(args) = ..., keyed by name, first definition wins. */
 export function functionDefs(statements) {
   const defs = new Map();
