@@ -82,6 +82,9 @@ export const GLYPHS = {
   "|": [[[2, 6.5], [2, -1]]],
   "~": [[[0.3, 2.7], [1.2, 3.5], [2.8, 2.5], [3.7, 3.3]]],
   "`": [[[1.5, 6], [2.5, 4.5]]],
+  // Control codes 17 and 18 hold arrows, for the keyboard's cursor keys (text never contains them).
+  "\u0011": [[[4, 3], [0, 3]], [[1.5, 4.5], [0, 3], [1.5, 1.5]]],
+  "\u0012": [[[0, 3], [4, 3]], [[2.5, 4.5], [4, 3], [2.5, 1.5]]],
   // Lower case: x-height 4, ascenders to 6, descenders to -2.
   a: [[[4, 4], [4, 0]], BOWL],
   b: [[[0, 6], [0, 0]], [[0, 3], [1, 4], [3, 4], [4, 3], [4, 1], [3, 0], [1, 0], [0, 1]]],
@@ -143,14 +146,16 @@ export function keyboard() {
 }
 
 // The full keyboard: a US layout. Each key is [unshifted, shifted], or a special key with one code
-// on both layers (-1 is Shift and -2 Caps Lock, which the component handles itself).
-const SPECIAL = { TAB: 9, DEL: 8, ENTER: 10, SHIFT: -1, CAPS: -2, SPACE: 32 };
+// on both layers (negative codes are commands the component handles itself: Shift, Caps Lock, the
+// cursor keys).
+const SPECIAL = { TAB: 9, DEL: 8, ENTER: 10, SHIFT: -1, CAPS: -2, LEFT: -3, RIGHT: -4, HOME: -5, END: -6, SPACE: 32 };
+const SHOWN = { LEFT: "\u0011", RIGHT: "\u0012" }; // arrow glyphs on the cursor keys
 const FULL = [
   { x: 0, keys: ["`~", "1!", "2@", "3#", "4$", "5%", "6^", "7&", "8*", "9(", "0)", "-_", "=+", ["DEL", 1.5]] },
   { x: 0, keys: [["TAB", 1.5], "qQ", "wW", "eE", "rR", "tT", "yY", "uU", "iI", "oO", "pP", "[{", "]}", "\\|"] },
   { x: 0, keys: [["CAPS", 1.75], "aA", "sS", "dD", "fF", "gG", "hH", "jJ", "kK", "lL", ";:", "'\"", ["ENTER", 1.75]] },
   { x: 0, keys: [["SHIFT", 2.25], "zZ", "xX", "cC", "vV", "bB", "nN", "mM", ",<", ".>", "/?", ["SHIFT", 2.25]] },
-  { x: 3.5, keys: [["SPACE", 7.5]] },
+  { x: 0, keys: [["HOME", 1.5], ["LEFT", 1.5], ["SPACE", 8.5], ["RIGHT", 1.5], ["END", 1.5]] },
 ];
 
 /** Lay out the letters of one key's label: codes, positions and heights, appended to caps. */
@@ -180,7 +185,7 @@ export function fullKeyboard() {
         L.push(SPECIAL[label]); U.push(SPECIAL[label]); A.push(0);
         if (label === "SHIFT") S.push(KX.length);
         if (label === "CAPS") K.push(KX.length);
-        cap(low, label, x, r, w); cap(up, label, x, r, w);
+        cap(low, SHOWN[label] ?? label, x, r, w); cap(up, SHOWN[label] ?? label, x, r, w);
       } else {
         const letter = /[a-z]/.test(label[0]);
         L.push(label.charCodeAt(0)); U.push(label.charCodeAt(1)); A.push(letter ? 1 : 0);
