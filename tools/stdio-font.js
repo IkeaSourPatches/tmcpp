@@ -4,11 +4,13 @@
 // keyboard layout, below):
 //   _FX1, _FY1, _FX2, _FY2  every segment of every glyph, in glyph units (a glyph is 1 tall)
 //   _FS, _FN                for character code c, its first segment (_FS[c + 1]) and count (_FN[c + 1])
-// Lower case uses the capitals. Run `npm run build:font` after editing a glyph, then build:std.
+// Printable ASCII (32 to 126) is complete. Run `npm run build:font` after editing a glyph, then build:std.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const O = [[1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 1], [3, 0], [1, 0]];
 const P = [[0, 0], [0, 6], [3, 6], [4, 5], [4, 4], [3, 3], [0, 3]];
+const BOWL = [[4, 3], [3, 4], [1, 4], [0, 3], [0, 1], [1, 0], [3, 0], [4, 1]]; // a, c, d, g, q
+const HUMP = [[0, 3], [1, 4], [3, 4], [4, 3], [4, 0]]; // h, n
 const dot = (x, y) => [[x - 0.4, y], [x + 0.4, y], [x + 0.4, y + 0.8], [x - 0.4, y + 0.8], [x - 0.4, y]];
 
 export const GLYPHS = {
@@ -68,6 +70,45 @@ export const GLYPHS = {
   ">": [[[0, 5], [4, 3], [0, 1]]],
   "#": [[[1.3, 0], [1.8, 6]], [[2.7, 0], [3.2, 6]], [[0.3, 2], [4, 2]], [[0, 4], [3.7, 4]]],
   "%": [[[0, 0], [4, 6]], dot(0.6, 4.6), dot(3.4, 0.6)],
+  "@": [[[3, 1.5], [3, 3.5], [2, 4], [1.5, 4], [1, 3.5], [1, 2], [1.5, 1.5], [3, 1.5], [4, 2.5], [4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3.5, 0]]],
+  $: [[[4, 4.5], [3, 5.5], [1, 5.5], [0, 4.5], [0, 3.8], [1, 3], [3, 3], [4, 2.2], [4, 1.5], [3, 0.5], [1, 0.5], [0, 1.5]], [[2, 6.5], [2, -0.5]]],
+  "&": [[[4, 0], [0.5, 4.5], [0.5, 5.3], [1.3, 6], [2.2, 6], [3, 5.3], [3, 4.5], [0, 2], [0, 1], [1, 0], [2.5, 0], [4, 2]]],
+  "[": [[[3, 6.5], [1.5, 6.5], [1.5, -0.5], [3, -0.5]]],
+  "]": [[[1, 6.5], [2.5, 6.5], [2.5, -0.5], [1, -0.5]]],
+  "\\": [[[0, 6], [4, 0]]],
+  "^": [[[0.5, 4], [2, 6], [3.5, 4]]],
+  "{": [[[3, 6.5], [2, 6], [2, 3.5], [1, 3], [2, 2.5], [2, 0], [3, -0.5]]],
+  "}": [[[1, 6.5], [2, 6], [2, 3.5], [3, 3], [2, 2.5], [2, 0], [1, -0.5]]],
+  "|": [[[2, 6.5], [2, -1]]],
+  "~": [[[0.3, 2.7], [1.2, 3.5], [2.8, 2.5], [3.7, 3.3]]],
+  "`": [[[1.5, 6], [2.5, 4.5]]],
+  // Lower case: x-height 4, ascenders to 6, descenders to -2.
+  a: [[[4, 4], [4, 0]], BOWL],
+  b: [[[0, 6], [0, 0]], [[0, 3], [1, 4], [3, 4], [4, 3], [4, 1], [3, 0], [1, 0], [0, 1]]],
+  c: [BOWL],
+  d: [[[4, 6], [4, 0]], BOWL],
+  e: [[[0, 2], [4, 2], [4, 3], [3, 4], [1, 4], [0, 3], [0, 1], [1, 0], [3, 0], [4, 1]]],
+  f: [[[3.5, 6], [2.5, 6], [1.5, 5], [1.5, 0]], [[0.5, 4], [3, 4]]],
+  g: [[[4, 4], [4, -1], [3, -2], [1, -2], [0, -1]], BOWL],
+  h: [[[0, 6], [0, 0]], HUMP],
+  i: [[[2, 4], [2, 0]], dot(2, 5)],
+  j: [[[3, 4], [3, -1], [2, -2], [1, -2], [0, -1]], dot(3, 5)],
+  k: [[[0, 6], [0, 0]], [[4, 4], [0, 1.5]], [[1.3, 2.3], [4, 0]]],
+  l: [[[1, 6], [2, 6], [2, 1], [3, 0]]],
+  m: [[[0, 4], [0, 0]], [[0, 3], [1, 4], [2, 3], [2, 0]], [[2, 3], [3, 4], [4, 3], [4, 0]]],
+  n: [[[0, 4], [0, 0]], HUMP],
+  o: [[[1, 0], [0, 1], [0, 3], [1, 4], [3, 4], [4, 3], [4, 1], [3, 0], [1, 0]]],
+  p: [[[0, 4], [0, -2]], [[0, 3], [1, 4], [3, 4], [4, 3], [4, 1], [3, 0], [1, 0], [0, 1]]],
+  q: [[[4, 4], [4, -2]], BOWL],
+  r: [[[0, 4], [0, 0]], [[0, 3], [1, 4], [3, 4], [4, 3]]],
+  s: [[[4, 3.5], [3, 4], [1, 4], [0, 3.5], [0, 2.5], [1, 2], [3, 2], [4, 1.5], [4, 0.5], [3, 0], [1, 0], [0, 0.5]]],
+  t: [[[1.5, 6], [1.5, 1], [2.5, 0], [3.5, 0]], [[0.5, 4], [3.5, 4]]],
+  u: [[[0, 4], [0, 1], [1, 0], [3, 0], [4, 1]], [[4, 4], [4, 0]]],
+  v: [[[0, 4], [2, 0], [4, 4]]],
+  w: [[[0, 4], [1, 0], [2, 2.5], [3, 0], [4, 4]]],
+  x: [[[0, 0], [4, 4]], [[0, 4], [4, 0]]],
+  y: [[[0, 4], [2, 0]], [[4, 4], [1, -2]]],
+  z: [[[0, 4], [4, 4], [0, 0], [4, 0]]],
 };
 
 // The keyboard, in key units (a key is 1 square; rows step down by 1). Each key: its label, the
@@ -101,13 +142,63 @@ export function keyboard() {
   return { KX, KY, KW, KC, CC, CX, CY, CH };
 }
 
+// The full keyboard: a US layout. Each key is [unshifted, shifted], or a special key with one code
+// on both layers (-1 is Shift and -2 Caps Lock, which the component handles itself).
+const SPECIAL = { TAB: 9, DEL: 8, ENTER: 10, SHIFT: -1, CAPS: -2, SPACE: 32 };
+const FULL = [
+  { x: 0, keys: ["`~", "1!", "2@", "3#", "4$", "5%", "6^", "7&", "8*", "9(", "0)", "-_", "=+", ["DEL", 1.5]] },
+  { x: 0, keys: [["TAB", 1.5], "qQ", "wW", "eE", "rR", "tT", "yY", "uU", "iI", "oO", "pP", "[{", "]}", "\\|"] },
+  { x: 0, keys: [["CAPS", 1.75], "aA", "sS", "dD", "fF", "gG", "hH", "jJ", "kK", "lL", ";:", "'\"", ["ENTER", 1.75]] },
+  { x: 0, keys: [["SHIFT", 2.25], "zZ", "xX", "cC", "vV", "bB", "nN", "mM", ",<", ".>", "/?", ["SHIFT", 2.25]] },
+  { x: 3.5, keys: [["SPACE", 7.5]] },
+];
+
+/** Lay out the letters of one key's label: codes, positions and heights, appended to caps. */
+function cap(caps, label, x, r, w) {
+  const em = (label.length - 1) * ADV + 4 / 6, h = Math.min(CAP, (w - 0.4) / em);
+  const left = x + (w - 0.1) / 2 - (em * h) / 2, bottom = -r - 0.45 - h / 2;
+  [...label].forEach((c, i) => {
+    caps.C.push(c.charCodeAt(0)); caps.X.push(+(left + i * ADV * h).toFixed(4)); caps.Y.push(+bottom.toFixed(4)); caps.H.push(+h.toFixed(4));
+  });
+}
+
+/**
+ * Keys (KX, KY, KW), their codes unshifted (L) and shifted (U), which are letters (A: Caps Lock
+ * changes those), where Shift (S) and Caps (K) are, and four label sets: other keys unshifted and
+ * shifted, letters lower and upper case.
+ */
+export function fullKeyboard() {
+  const KX = [], KY = [], KW = [], L = [], U = [], A = [], S = [], K = [];
+  const set = () => ({ C: [], X: [], Y: [], H: [] });
+  const low = set(), up = set(), letLow = set(), letUp = set();
+  FULL.forEach((row, r) => {
+    let x = row.x;
+    for (const k of row.keys) {
+      const [label, w] = Array.isArray(k) ? k : [k, 1];
+      KX.push(x); KY.push(-r); KW.push(w);
+      if (Array.isArray(k)) {
+        L.push(SPECIAL[label]); U.push(SPECIAL[label]); A.push(0);
+        if (label === "SHIFT") S.push(KX.length);
+        if (label === "CAPS") K.push(KX.length);
+        cap(low, label, x, r, w); cap(up, label, x, r, w);
+      } else {
+        const letter = /[a-z]/.test(label[0]);
+        L.push(label.charCodeAt(0)); U.push(label.charCodeAt(1)); A.push(letter ? 1 : 0);
+        cap(letter ? letLow : low, label[0], x, r, w); cap(letter ? letUp : up, label[1], x, r, w);
+      }
+      x += w;
+    }
+  });
+  return { KX, KY, KW, L, U, A, S, K, low, up, letLow, letUp };
+}
+
 /** The tables for every code 0 to 127. */
 export function tables() {
   const X1 = [], Y1 = [], X2 = [], Y2 = [], S = [], N = [];
   const r = (v) => Math.round((v / 6) * 1e4) / 1e4; // grid units -> glyph units (cap height 1)
   for (let code = 0; code < 128; code++) {
     const ch = String.fromCharCode(code);
-    const strokes = GLYPHS[ch] ?? GLYPHS[ch.toUpperCase()] ?? [];
+    const strokes = GLYPHS[ch] ?? [];
     S.push(X1.length + 1);
     let n = 0;
     for (const line of strokes) {
@@ -123,7 +214,7 @@ export function tables() {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("stdio-font.js")) {
   const file = new URL("../library/std/stdio.tmcpp", import.meta.url);
-  const t = tables(), k = keyboard();
+  const t = tables(), k = keyboard(), f = fullKeyboard();
   const list = (name, v, note) => `_${name} = [${v.join(", ")}]${note ? `  // ${note}` : ""}`;
   const block = [
     "// font:start (generated by tools/stdio-font.js: edit the glyphs there, then npm run build:font)",
@@ -141,6 +232,16 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
     list("CX", k.CX, ""),
     list("CY", k.CY, ""),
     list("CH", k.CH, ""),
+    list("QX", f.KX, "the full keyboard: keys, codes unshifted (QL) and shifted (QU), letters (QA), Shift (QS), Caps (QK)"),
+    list("QY", f.KY, ""),
+    list("QW", f.KW, ""),
+    list("QL", f.L, ""),
+    list("QU", f.U, ""),
+    list("QA", f.A, ""),
+    list("QS", f.S, ""),
+    list("QK", f.K, ""),
+    ...["low", "up", "letLow", "letUp"].flatMap((set, n) => ["C", "X", "Y", "H"].map((c, i) =>
+      list(`Q${c}${n + 1}`, f[set][c], i ? "" : ["labels: other keys unshifted", "other keys shifted", "letters lower case", "letters upper case"][n]))),
     "// font:end",
   ].join("\n");
   const src = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
