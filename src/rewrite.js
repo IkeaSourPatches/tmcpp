@@ -197,6 +197,18 @@ export function renameClashingBinders(math) {
   return s;
 }
 
+/**
+ * codes("HI") -> [72, 73]: a string's character codes, worked out when compiling, since Desmos has
+ * no strings. \n is 10, \" and \\ their characters. codes("") is the empty list [].
+ */
+export function rewriteCodes(math) {
+  if (!/\bcodes\s*\(\s*"/.test(math)) return math;
+  return math.replace(/(^|[^A-Za-z0-9_.])codes\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)/g, (all, pre, body) => {
+    const text = body.replace(/\\(.)/g, (e, c) => (c === "n" ? "\n" : c));
+    return `${pre}[${[...text].map((c) => c.codePointAt(0)).join(", ")}]`;
+  });
+}
+
 /** Collect functions defined as name(args) = ..., keyed by name, first definition wins. */
 export function functionDefs(statements) {
   const defs = new Map();

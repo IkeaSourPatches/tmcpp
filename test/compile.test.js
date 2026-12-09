@@ -698,3 +698,11 @@ test("a bound variable that clashes with a parameter or its own bounds is rename
   assert.equal(last("n = 3\nv = sum(n from n = 1 to n)"), "v = (sum n_sum1=(1...n) (n_sum1));");
   assert.equal(last("v = sum(n from n = 1 to 3)"), "v = (sum n=(1...3) (n));"); // no clash, no rename
 });
+
+test("codes(\"...\") is the string's character codes, worked out when compiling", () => {
+  const last = (src) => ok(src).split("\n").at(-1);
+  assert.equal(last('t = codes("HI")'), "t = [72, 73];");
+  assert.equal(last('t = codes("")'), "t = [];");
+  assert.equal(last('t = codes("A\\nB")'), "t = [65, 10, 66];");
+  assert.ok(ok('component C(s) {\n  t = codes(s)\n}\nnew C("OK") as c1').includes("t_c1 = [79, 75];"));
+});
