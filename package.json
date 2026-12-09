@@ -49,6 +49,7 @@
     "build:ext": "node tools/build-ext.js",
     "build:std": "node tools/build-std.js",
     "build:docs": "node tools/syntax-contents.js",
+    "build:font": "node tools/stdio-font.js",
     "dev": "node tools/dev.js",
     "build:vscode": "node tools/build-vscode.js",
     "pack": "node tools/pack.js",

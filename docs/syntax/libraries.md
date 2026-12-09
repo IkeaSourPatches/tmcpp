@@ -63,7 +63,7 @@ Pin GitHub imports to a commit (`@3f2a9c1`) so a library can't change under your
 
 ## Built-in libraries
 
-The built-in libraries are the files in [`library/std`](../../library/std): `std/styles` (colours and classes such as `.axis`, `.handle`, `.primary`), `std/ui` (Button, Toggle, Stepper, ProgressBar…), `std/shapes` (Arrow, Box, Arc, RegularPolygon…), `std/easing` (easing curves), `std/3d` (camera, projection and rays), `std/color` (RGB gradients and lighting), `std/orbits` (elliptical two-body motion), and `std/mvc` (gradients, Jacobian–vector products, divergence and curl). They come with the compiler and change only with a TMC++ update; for a version that never changes, import the file from GitHub pinned to a commit instead.
+The built-in libraries are the files in [`library/std`](../../library/std): `std/styles` (colours and classes such as `.axis`, `.handle`, `.primary`), `std/ui` (Button, Toggle, Stepper, ProgressBar…), `std/shapes` (Arrow, Box, Arc, RegularPolygon…), `std/easing` (easing curves), `std/3d` (camera, projection and rays), `std/color` (RGB gradients and lighting), `std/orbits` (elliptical two-body motion), `std/stdio` (text drawn as lines, and an on-screen keyboard), and `std/mvc` (gradients, Jacobian–vector products, divergence and curl). They come with the compiler and change only with a TMC++ update; for a version that never changes, import the file from GitHub pinned to a commit instead.
 
 ### std/3d: 3D geometry in the 2D calculator
 
@@ -97,6 +97,21 @@ In `std/orbits`, `period(a,mu)` uses consistent units of length and time and `pe
 ### std/nested_lists: Nested Lists
 
 In `std/nested_lists` create a list of lists with `new NestedList(size, initFunction(x)) as name` and access elements with `name.list_1[1]`.
+
+### std/stdio: text and a keyboard
+
+Desmos has no strings, so `std/stdio` works with text as a list of character codes. `codes("HELLO")` writes that list when compiling (`[72, 69, 76, 76, 79]`; `\n` is a new line, 10). `print(text, P, size, look)` draws it as line segments in a built-in font, top-left corner at `P`, capitals `size` tall, styled by `look`; lower case is drawn in capitals. Because the text is an ordinary list, it can change while the graph runs: `new Keyboard(target, P, size) as keys` draws clickable keys that add codes to the list variable `target`, with DEL removing the last character and ENTER starting a new line. `printWidth(text, size)` is the width of the longest line, for centring.
+
+```js
+import "std/stdio"
+
+text = []
+print(text, (-9, 5), 0.8, #2d70b3 width 2.5)
+new Keyboard(text, (-7, -1), 1.4) as keys
+print(codes("SCORE: 10"), (-9, 7), 0.5, #red)
+```
+
+The glyphs live in [`tools/stdio-font.js`](../../tools/stdio-font.js) as strokes on a 4 × 6 grid; `npm run build:font` writes them into the library. See it all in [the typewriter example](../../examples/typewriter.tmcpp).
 
 ### std/mvc: Multivariable Calculus Operations in 2 Dimensions
 
