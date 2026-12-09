@@ -197,16 +197,27 @@ export function renameClashingBinders(math) {
   return s;
 }
 
+const ESCAPES = { n: 10, t: 9, r: 13, '"': 34, "\\": 92, 0: 0 };
+
 /**
  * codes("HI") -> [72, 73]: a string's character codes, worked out when compiling, since Desmos has
- * no strings. \n is 10, \" and \\ their characters. codes("") is the empty list [].
+ * no strings. Escapes: \n new line (10), \t tab (9), \r carriage return (13), \" and \\ the
+ * characters, \0 zero. codes("") is the empty list []. Returns { math, error }.
  */
 export function rewriteCodes(math) {
-  if (!/\bcodes\s*\(\s*"/.test(math)) return math;
-  return math.replace(/(^|[^A-Za-z0-9_.])codes\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)/g, (all, pre, body) => {
-    const text = body.replace(/\\(.)/g, (e, c) => (c === "n" ? "\n" : c));
-    return `${pre}[${[...text].map((c) => c.codePointAt(0)).join(", ")}]`;
+  if (!/\bcodes\s*\(\s*"/.test(math)) return { math };
+  let error;
+  const out = math.replace(/(^|[^A-Za-z0-9_.])codes\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)/g, (all, pre, body) => {
+    const list = [];
+    for (let i = 0; i < body.length; i++) {
+      if (body[i] !== "\\") { list.push(body.codePointAt(i)); if (body.codePointAt(i) > 0xffff) i++; continue; }
+      const e = body[++i];
+      if (!(e in ESCAPES)) error ??= `Unknown escape \\${e} in codes(): use \\n, \\t, \\r, \\", \\\\ or \\0`;
+      list.push(ESCAPES[e] ?? e.charCodeAt(0));
+    }
+    return `${pre}[${list.join(", ")}]`;
   });
+  return error ? { math, error } : { math: out };
 }
 
 /** Collect functions defined as name(args) = ..., keyed by name, first definition wins. */

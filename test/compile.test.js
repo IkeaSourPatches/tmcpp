@@ -704,5 +704,8 @@ test("codes(\"...\") is the string's character codes, worked out when compiling"
   assert.equal(last('t = codes("HI")'), "t = [72, 73];");
   assert.equal(last('t = codes("")'), "t = [];");
   assert.equal(last('t = codes("A\\nB")'), "t = [65, 10, 66];");
+  assert.equal(last('t = codes("A\\tB\\rC")'), "t = [65, 9, 66, 13, 67];");
+  assert.equal(last('t = codes("SAY \\"HI\\" \\\\")'), "t = [83, 65, 89, 32, 34, 72, 73, 34, 32, 92];");
+  assert.match(compile('t = codes("\\q")').errors[0].message, /Unknown escape \\q/);
   assert.ok(ok('component C(s) {\n  t = codes(s)\n}\nnew C("OK") as c1').includes("t_c1 = [79, 75];"));
 });

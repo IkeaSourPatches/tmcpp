@@ -802,7 +802,9 @@ export function compile(source, { defaultSettings = DEFAULT_SETTINGS, randomSeed
     const dbl = rewriteDoubleInequality(math);
     if (dbl.error) errors.push({ line, message: dbl.error });
     else math = dbl.math;
-    math = rewriteCodes(math); // codes("HI") -> [72, 73]
+    const coded = rewriteCodes(math); // codes("HI") -> [72, 73]
+    if (coded.error) errors.push({ line, message: coded.error });
+    else math = coded.math;
     const big = rewriteBigOps(math); // sum(n^2 from n = 1 to 5) -> (sum n=(1...5) (n^2))
     if (big.error) errors.push({ line, message: big.error });
     else math = big.math;
