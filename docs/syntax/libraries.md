@@ -63,7 +63,7 @@ Pin GitHub imports to a commit (`@3f2a9c1`) so a library can't change under your
 
 ## Built-in libraries
 
-The built-in libraries are the files in [`library/std`](../../library/std): `std/styles` (colours and classes such as `.axis`, `.handle`, `.primary`), `std/ui` (Button, Toggle, Stepper, ProgressBar…), `std/shapes` (Arrow, Box, Arc, RegularPolygon…), `std/easing` (easing curves), `std/3d` (camera, projection and rays), `std/color` (RGB gradients and lighting), `std/orbits` (elliptical two-body motion), `std/stdio` (text drawn as lines, and on-screen keyboards), and `std/mvc` (gradients, Jacobian–vector products, divergence and curl). They come with the compiler and change only with a TMC++ update; for a version that never changes, import the file from GitHub pinned to a commit instead.
+The built-in libraries are the files in [`library/std`](../../library/std): `std/styles` (colours and classes such as `.axis`, `.handle`, `.primary`), `std/ui` (Button, Toggle, Stepper, ProgressBar…), `std/shapes` (Arrow, Box, Arc, RegularPolygon…), `std/easing` (easing curves), `std/3d` (camera, projection and rays), `std/color` (RGB gradients and lighting), `std/orbits` (elliptical two-body motion), `std/io` (text drawn as lines, and on-screen keyboards), and `std/mvc` (gradients, Jacobian–vector products, divergence and curl). They come with the compiler and change only with a TMC++ update; for a version that never changes, import the file from GitHub pinned to a commit instead.
 
 ### std/3d: 3D geometry in the 2D calculator
 
@@ -98,12 +98,12 @@ In `std/orbits`, `period(a,mu)` uses consistent units of length and time and `pe
 
 In `std/nested_lists` create a list of lists with `new NestedList(size, (x) => [...]) as name` and access elements with `name.list_1[1]`.
 
-### std/stdio: text and keyboards
+### std/io: text and keyboards
 
-Desmos has no strings, so `std/stdio` works with text as a list of character codes. `codes("HELLO")` writes that list when compiling (`[72, 69, 76, 76, 79]`). Escapes: `\n` new line (10), `\t` tab (9, four columns wide), `\r` carriage return (13: back to the start of the line, so what follows prints over it), `\"` and `\\` the characters themselves, `\0` zero; any other escape is an error. `print(text, P, size, look)` draws it as line segments in a built-in font, top-left corner at `P`, capitals `size` tall, styled by `look`. The font covers printable ASCII: letters in both cases, digits and every symbol. Because the text is an ordinary list, it can change while the graph runs: `new Keyboard(target, P, size) as keys` draws a compact keyboard (capitals, digits, `,` and `.`) whose keys add codes to the list variable `target`, with DEL removing the last character and ENTER starting a new line. `new FullKeyboard(target, P, size) as keys` is a US layout with TAB, a one-shot Shift and Caps Lock, so it types every printable character (`2` with Shift is `@`, `[` is `{`). Caps Lock capitalises letters only and stays on; Shift with Caps on gives lower case. The key labels always show what each key types. It also keeps a cursor, `keys.cursor` (how many characters come before it): typing inserts there, DEL deletes the character before it, ← and → move it, and HOME and END jump to the start and end. `caret(text, c, P, size, look)` draws the cursor bar after `c` characters, laid out like `print` with the same `P` and `size`; with the compact `Keyboard`, which always types at the end, use `length(text)` for `c`. `printWidth(text, size)` is the width of the longest line, for centring.
+Desmos has no strings, so `std/io` works with text as a list of character codes. `codes("HELLO")` writes that list when compiling (`[72, 69, 76, 76, 79]`). Escapes: `\n` new line (10), `\t` tab (9, four columns wide), `\r` carriage return (13: back to the start of the line, so what follows prints over it), `\"` and `\\` the characters themselves, `\0` zero; any other escape is an error. `print(text, P, size, look)` draws it as line segments in a built-in font, top-left corner at `P`, capitals `size` tall, styled by `look`. The font covers printable ASCII: letters in both cases, digits and every symbol. Because the text is an ordinary list, it can change while the graph runs: `new Keyboard(target, P, size) as keys` draws a compact keyboard (capitals, digits, `,` and `.`) whose keys add codes to the list variable `target`, with DEL removing the last character and ENTER starting a new line. `new FullKeyboard(target, P, size) as keys` is a US layout with TAB, a one-shot Shift and Caps Lock, so it types every printable character (`2` with Shift is `@`, `[` is `{`). Caps Lock capitalises letters only and stays on; Shift with Caps on gives lower case. The key labels always show what each key types. It also keeps a cursor, `keys.cursor` (how many characters come before it): typing inserts there, DEL deletes the character before it, ← and → move it, and HOME and END jump to the start and end. `caret(text, c, P, size, look)` draws the cursor bar after `c` characters, laid out like `print` with the same `P` and `size`; with the compact `Keyboard`, which always types at the end, use `length(text)` for `c`. `printWidth(text, size)` is the width of the longest line, for centring.
 
 ```js
-import "std/stdio"
+import "std/io"
 
 text = []
 print(text, (-9, 5), 0.8, #2d70b3 width 2.5)
@@ -112,7 +112,7 @@ caret(text, keys.cursor, (-9, 5), 0.8, #red width 2)
 print(codes("Score: 10"), (-9, 7), 0.5, #red)
 ```
 
-The glyphs live in [`tools/stdio-font.js`](../../tools/stdio-font.js) as strokes on a 4 × 6 grid; `npm run build:font` writes them into the library. See it all in [the typewriter example](../../examples/typewriter.tmcpp).
+The glyphs live in [`tools/io-font.js`](../../tools/io-font.js) as strokes on a 4 × 6 grid; `npm run build:font` writes them into the library. See it all in [the typewriter example](../../examples/typewriter.tmcpp).
 
 ### std/mvc: Multivariable Calculus Operations in 2 Dimensions
 

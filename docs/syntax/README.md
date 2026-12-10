@@ -98,7 +98,7 @@ Every section of the reference. Looking for one keyword? Search this page (Ctrl+
     - [std/color: computed colour](libraries.md#stdcolor-computed-colour)
     - [std/orbits: Kepler orbits](libraries.md#stdorbits-kepler-orbits)
     - [std/nested_lists: Nested Lists](libraries.md#stdnested_lists-nested-lists)
-    - [std/stdio: text and keyboards](libraries.md#stdstdio-text-and-keyboards)
+    - [std/io: text and keyboards](libraries.md#stdio-text-and-keyboards)
     - [std/mvc: Multivariable Calculus Operations in 2 Dimensions](libraries.md#stdmvc-multivariable-calculus-operations-in-2-dimensions)
   - [The Library panel](libraries.md#the-library-panel)
 - [Blocks and settings](blocks.md)

@@ -1,7 +1,7 @@
-// A typewriter: click the keys, and what you type is drawn in std/stdio's font.
+// A typewriter: click the keys, and what you type is drawn in std/io's font.
 // Text in Desmos is a list of character codes; codes("...") writes one when compiling.
 
-import "std/stdio"
+import "std/io"
 
 settings x [-10 : 10] y [-7 : 7] no-grid @{ showXAxis: false, showYAxis: false }
 
