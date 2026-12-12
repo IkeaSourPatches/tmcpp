@@ -1,0 +1,10 @@
+// A controller: the d-pad moves a dot around a grid, A paints the square under it and B clears
+// them all. The d-pad keeps its default counting (pad.dx, pad.dy); A and B run actions of our own.
+import "std/io"
+
+painted = [] . hidden
+new Controller((-9.5, -0.6), 0.85, press = {index = 1: painted -> join(painted, [dot]), painted -> []}) as pad
+dot = (mod(pad.dx + 5, 10) - 5, mod(pad.dy, 5)) . hidden
+polygon((painted.x - 0.5, painted.y - 0.5), (painted.x + 0.5, painted.y - 0.5), (painted.x + 0.5, painted.y + 0.5), (painted.x - 0.5, painted.y + 0.5)) . #388c46 fill 0.6 width 0
+dot . #c74440 point 14
+print(codes("Arrows move, A paints, B clears"), (-9.5, 5.6), 0.5, #1d3557 width 2)
