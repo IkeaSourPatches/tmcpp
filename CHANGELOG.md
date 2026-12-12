@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- `codes("...")` now works inside a `click(...)` action; it was left as a string, which Desmos refused.
+
 - A component parameter's default is now read inside the component, so it can name the component's own locals and earlier parameters (`h = w`, `cursor = own`); before, it was read where the component was used.
 
 - A sum, product, integral or comprehension variable named like a parameter of its function (`f(n) = sum(n^2 from n = 1 to n)`), or used in its own bounds, is renamed in its scope; Desmos refused it ("You can't use 'n' as an index because it's already defined").

@@ -720,3 +720,9 @@ test("tone() is Desmos's function, not a name to rename", async () => {
   assert.deepEqual(an.diagnostics, []);
   assert.equal(state.expressions.list[0].latex, "\\operatorname{tone}\\left(440,1\\right)");
 });
+
+test("codes() works inside a click action", () => {
+  const out = compile('text = []\npolygon((0, 0), (1, 0), (1, 1)) . click(text -> codes("Hi"))', { defaultSettings: {}, watermark: false });
+  assert.deepEqual(out.errors, []);
+  assert.match(out.tmc, /onClick: t_ext -> \[72, 105\]/);
+});

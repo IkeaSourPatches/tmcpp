@@ -315,7 +315,9 @@ function applyTokens(tokens, style, ctx, seen = new Set()) {
     }
     if (t.startsWith("click(")) {
       if (!t.endsWith(")") || t.length < 8) { errors.push({ line, message: `Unclosed click action '${t}'` }); continue; }
-      const action = implicitMultiply(t.slice(6, -1).trim());
+      const coded = rewriteCodes(t.slice(6, -1).trim()); // click(text -> codes("HI"))
+      if (coded.error) errors.push({ line, message: coded.error });
+      const action = implicitMultiply(coded.math);
       // Several actions need brackets inside a TMC style mapping: (a -> 1, b -> 2).
       const many = splitTopLevelCommas(action).length > 1;
       set(["onClick"], many ? `(${action})` : action, "click");
