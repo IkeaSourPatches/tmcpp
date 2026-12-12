@@ -28,6 +28,7 @@ Desmos changes, and guesses about it have been wrong here before. Test behaviour
 
 - Desmos has native `and`/`or` in conditions, restrictions and filters, but no `not` and no `≠`. The bundled parser rejects `and`/`or`, so the compiler writes placeholders (`z_ZLGand`) that `restoreGreek()` turns back into `\operatorname{and}` after parsing; Greek letters work the same way (`z_ZGR...`).
 - A sum, product, integral or comprehension variable can't share a name with a parameter of its function, or appear in its own bounds; the compiler renames it (`n_sum1`). A global of the same name is fine.
+- The bundled parser's default function list predates some Desmos functions; `src/tmc-core.js` adds them (`NEWER_FUNCTIONS`, so far `tone`). A newer Desmos function that comes out as `t_one`-style names belongs there.
 - `e` can't be a parameter (Euler's number). Names in `RESERVED_NAMES` (`src/implicit.js`) can't be variables.
 - `f = x^2` is a variable, not a function, so `f(x)` multiplies; the compiler warns.
 - Text Mode's `(d/d x)` takes everything after it; the shorthands `df/dx` and `d/dx f` are bracketed to cover `f` alone.

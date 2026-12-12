@@ -707,5 +707,16 @@ test("codes(\"...\") is the string's character codes, worked out when compiling"
   assert.equal(last('t = codes("A\\tB\\rC")'), "t = [65, 9, 66, 13, 67];");
   assert.equal(last('t = codes("SAY \\"HI\\" \\\\")'), "t = [83, 65, 89, 32, 34, 72, 73, 34, 32, 92];");
   assert.match(compile('t = codes("\\q")').errors[0].message, /Unknown escape \\q/);
+  assert.equal(last('t = codes("A\\vB\\fC\\a\\b")'), "t = [65, 11, 66, 12, 67, 7, 8];");
+  assert.equal(last('t = codes("\\x41\\x7e\\\'\\?")'), "t = [65, 126, 39, 63];");
+  assert.match(compile('t = codes("\\xZZ")').errors[0].message, /Unknown escape \\x/);
   assert.ok(ok('component C(s) {\n  t = codes(s)\n}\nnew C("OK") as c1').includes("t_c1 = [79, 75];"));
+});
+
+test("tone() is Desmos's function, not a name to rename", async () => {
+  const { buildConfig, textToRaw } = await import("../src/tmc-core.js");
+  assert.equal(ok("g = 1\ntone(440, g)").split("\n").at(-1), "tone(440, g);");
+  const [an, state] = textToRaw(buildConfig({}), "tone(440, 1);");
+  assert.deepEqual(an.diagnostics, []);
+  assert.equal(state.expressions.list[0].latex, "\\operatorname{tone}\\left(440,1\\right)");
 });
