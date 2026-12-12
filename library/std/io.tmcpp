@@ -133,17 +133,18 @@ _move(T, c, k) = {k = 8: max(_at(T, c) - 1, 0), k = -3: max(_at(T, c) - 1, 0), k
 // letters only, and Shift with Caps on gives lower case. The labels follow both. Typing inserts at
 // the cursor (keys.cursor, characters before it): DEL deletes the one before it, the arrows move it,
 // HOME and END jump to the start and end. Draw it with caret(target, keys.cursor, P, size, look).
-component FullKeyboard(target, P, s) {
+// Options: keyLook (the keys), heldLook (Shift and Caps Lock while on), labelLook (the letters).
+component FullKeyboard(target, P, s, keyLook = #2d70b3 fill 0.12 width 1.5, heldLook = #2d70b3 fill 0.4 width 0, labelLook = #1d3557 width 2) {
   shift = 0 . hidden
   caps = 0 . hidden
   cursor = 0 . hidden
-  _keysAt([1...length(_QX)], P, s) . #2d70b3 fill 0.12 width 1.5 click(target -> {_key(shift, caps, index) = 8: _del(target, cursor), _key(shift, caps, index) < 0: target, _ins(target, cursor, _key(shift, caps, index))}, cursor -> _move(target, cursor, _key(shift, caps, index)), shift -> {_key(shift, caps, index) = -1: 1 - shift, _key(shift, caps, index) = -2: shift, 0}, caps -> {_key(shift, caps, index) = -2: 1 - caps, caps})
-  _keysAt(_QS, P, s) {shift = 1} . #2d70b3 fill 0.4 width 0
-  _keysAt(_QK, P, s) {caps = 1} . #2d70b3 fill 0.4 width 0
-  (1 - t) * _capsStart(_QC1, _QX1, _QY1, _QH1, P, s) + t * _capsEnd(_QC1, _QX1, _QY1, _QH1, P, s) {shift = 0} . #1d3557 width 2
-  (1 - t) * _capsStart(_QC2, _QX2, _QY2, _QH2, P, s) + t * _capsEnd(_QC2, _QX2, _QY2, _QH2, P, s) {shift = 1} . #1d3557 width 2
-  (1 - t) * _capsStart(_QC3, _QX3, _QY3, _QH3, P, s) + t * _capsEnd(_QC3, _QX3, _QY3, _QH3, P, s) {mod(shift + caps, 2) = 0} . #1d3557 width 2
-  (1 - t) * _capsStart(_QC4, _QX4, _QY4, _QH4, P, s) + t * _capsEnd(_QC4, _QX4, _QY4, _QH4, P, s) {mod(shift + caps, 2) = 1} . #1d3557 width 2
+  _keysAt([1...length(_QX)], P, s) . keyLook click(target -> {_key(shift, caps, index) = 8: _del(target, cursor), _key(shift, caps, index) < 0: target, _ins(target, cursor, _key(shift, caps, index))}, cursor -> _move(target, cursor, _key(shift, caps, index)), shift -> {_key(shift, caps, index) = -1: 1 - shift, _key(shift, caps, index) = -2: shift, 0}, caps -> {_key(shift, caps, index) = -2: 1 - caps, caps})
+  _keysAt(_QS, P, s) {shift = 1} . heldLook
+  _keysAt(_QK, P, s) {caps = 1} . heldLook
+  (1 - t) * _capsStart(_QC1, _QX1, _QY1, _QH1, P, s) + t * _capsEnd(_QC1, _QX1, _QY1, _QH1, P, s) {shift = 0} . labelLook
+  (1 - t) * _capsStart(_QC2, _QX2, _QY2, _QH2, P, s) + t * _capsEnd(_QC2, _QX2, _QY2, _QH2, P, s) {shift = 1} . labelLook
+  (1 - t) * _capsStart(_QC3, _QX3, _QY3, _QH3, P, s) + t * _capsEnd(_QC3, _QX3, _QY3, _QH3, P, s) {mod(shift + caps, 2) = 0} . labelLook
+  (1 - t) * _capsStart(_QC4, _QX4, _QY4, _QH4, P, s) + t * _capsEnd(_QC4, _QX4, _QY4, _QH4, P, s) {mod(shift + caps, 2) = 1} . labelLook
 }
 
 // Where the cursor sits in text C after c characters: the top of its bar.
