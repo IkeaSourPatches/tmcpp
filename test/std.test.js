@@ -17,7 +17,7 @@ function arg(param, i) {
   const p = param.replace(/^abstract\s+/, "").trim();
   if (/text|title|label|caption/i.test(p)) return '"T"';
   if (/^action$/i.test(p)) return "n -> n + 1";
-  if (/^(v|target)$/i.test(p)) return "n"; // a variable the component updates
+  if (/^(v|target|cursor)$/i.test(p)) return "n"; // a variable the component or macro updates
   if (/^([A-Z]|[A-Z]\w*C|center|tip|tail|origin|pos|at|corner)$/.test(p)) return `(${i + 1}, 1)`;
   return "1";
 }

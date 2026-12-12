@@ -10,6 +10,7 @@
 //   FullKeyboard(target, P, size)  a US keyboard with Shift, Caps Lock, TAB, DEL, ENTER and a movable
 //                          cursor (arrows, HOME, END): every printable character.
 //   caret(text, c, P, size, look)  the cursor bar after c characters, laid out like print.
+//   clickCaret(text, cursor, P, size)  clicking the text moves the variable cursor (keys.cursor) there.
 //   bell(text)             beeps (Desmos's tone) whenever a new \a appears in text.
 // Desmos has no strings, so text is a list of codes; that is what lets it change while the graph runs.
 
@@ -72,7 +73,7 @@ _line(C) = [total({[1...k] > F: {C[1...k] = 10: 1, C[1...k] = 11: 1, 0}, 0}) for
 // at column 0. A vertical tab (11) moves down but keeps the column, and text after \r prints over
 // the same line.
 _W(C) = {C = 9: 4, C < 32: 0, 1}  // control codes (\a, \b, \v...) take no room
-_brk(C) = [max({C[1...k] = 10: [1...k], C[1...k] = 12: [1...k], C[1...k] = 13: [1...k], 0}) for k = [1...length(C)]]
+_brk(C) = [max({[1...k] < k: {C[1...k] = 10: [1...k], C[1...k] = 12: [1...k], C[1...k] = 13: [1...k], 0}, 0}) for k = [1...length(C)]]  // breaks before k, so a break keeps the column it sits at
 _col(C) = [total({[1...k] > B[k]: W[1...k], 0}) - W[k] for k = [1...length(C)]] with B = _brk(C), W = _W(C)
 _glyph(C) = _FS[C[O] + 1] + _strokes(C) - 1 - (_E(C)[O] - _K(C)[O]) with O = _owner(C)
 _dx(C) = _ADV * _col(C)[_owner(C)]
@@ -143,6 +144,22 @@ _caretTop(C, c, P, s) = (P.x + s * (_ADV * _col(D)[length(D)] - 0.17), P.y + 0.1
 // Draw a text cursor: a bar before character c + 1 of text C, laid out like print(C, P, s).
 macro caret(C, c, P, s, look) {
   (1 - t) * _caretTop(C, c, P, s) + t * (_caretTop(C, c, P, s) - (0, 1.35 * s))  look
+}
+
+// Clicking text: every place the cursor can go (before each character, and after the last) as a
+// line and column, and the one nearest a click at (X, Y). The line counts first, so a click past the
+// end of a line lands at its end; text cleared by a form feed is skipped.
+_lineStart(C) = _line(C) - {C = 10: 1, C = 11: 1, 0}
+_spotCol(C) = join(_col(C), [_col(D)[length(D)]]) with D = join(C, [32])
+_spotLine(C) = join(_lineStart(C), [_line(D)[length(D)]]) with D = join(C, [32])
+_nearest(C, X, Y, P, s) = {length(C) = 0: 0, sort([0...length(C)], 1000 * abs(_spotLine(C) - floor((P.y - Y) / (s * _LEAD))) + abs(_spotCol(C) - (X - P.x) / (s * _ADV)) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]}
+_lines(C) = _line(D)[length(D)] + 1 with D = join(C, [32])
+
+// Click on text C (drawn by print(C, P, s, ...)) to move the variable cursor there, such as
+// keys.cursor from FullKeyboard. The click area is invisible: the text, plus six columns to the
+// right, so a click past the end of a line still lands there.
+macro clickCaret(C, cursor, P, s) {
+  polygon((P.x - s, P.y + 0.5 * s), (P.x + s * (_ADV * max(join([1], _spotCol(C))) + 6), P.y + 0.5 * s), (P.x + s * (_ADV * max(join([1], _spotCol(C))) + 6), P.y - s * _LEAD * _lines(C)), (P.x - s, P.y - s * _LEAD * _lines(C))) . fill 0 width 0 click(cursor -> _nearest(C, x, y, P, s))
 }
 
 // Ring a bell, a short beep through Desmos's tone(), each time a new \a (code 7) appears in text C.
