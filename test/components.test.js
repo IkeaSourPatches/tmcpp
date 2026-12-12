@@ -334,3 +334,10 @@ test("a component defined inside another is one clear error, in a file or a libr
     assert.deepEqual(run(`import "lib"\n${use}`, { lib: nested }), ["1: In 'lib' line 2: A component can't be defined inside another component; define it at the top level and use 'new' inside instead"]);
   }
 });
+
+test("a parameter's default is read inside the component: it can name locals and earlier parameters", () => {
+  const out = compile("component Sq(w, h = w, mark = own) {\n  own = 0\n  polygon((0, 0), (w, 0), (w, h), (0, h)) click(mark -> 1)\n}\nnew Sq(2) as a\nnew Sq(2, 3, mark = n) as b\nn = 0", { defaultSettings: {}, watermark: false });
+  assert.deepEqual(out.errors, []);
+  assert.match(out.tmc, /polygon\(\(0, 0\), \(2, 0\), \(2, 2\), \(0, 2\)\) @\{ onClick: o_wna -> 1 \}/);
+  assert.match(out.tmc, /polygon\(\(0, 0\), \(2, 0\), \(2, 3\), \(0, 3\)\) @\{ onClick: n -> 1 \}/);
+});

@@ -272,9 +272,12 @@ function bindArgs(comp, args, report) {
     if (a === "") return fail("Empty argument");
     bound.set(p.name, a);
   });
+  // Which parameters took their default: a default is written inside the component, so its names
+  // mean the component's own locals and parameters (cursor = own), not the caller's.
+  bound.defaults = new Set();
   for (const p of comp.params) {
     if (bound.has(p.name)) continue;
-    if (p.default !== undefined) bound.set(p.name, p.default);
+    if (p.default !== undefined) { bound.set(p.name, p.default); bound.defaults.add(p.name); }
     else fail(`Missing argument '${p.name}' for ${comp.name}`);
   }
   return ok ? bound : null;
@@ -461,7 +464,15 @@ export function expandComponents(statements, errors, warnings) {
   const inScope = (inst, text, fnArgs) => spliceStrings(substitute(text, (name) => {
     if (fnArgs?.includes(name)) return undefined;
     if (inst.names.has(name)) return inst.names.get(name);
-    if (inst.bound.has(name)) return wrap(argText(inst, inst.bound.get(name)));
+    if (inst.bound.has(name)) {
+      if (inst.bound.defaults?.has(name) && !inst.resolving?.has(name)) {
+        (inst.resolving ??= new Set()).add(name); // a default that names itself stays as written
+        const text = wrap(inScope(inst, inst.bound.get(name)));
+        inst.resolving.delete(name);
+        return text;
+      }
+      return wrap(argText(inst, inst.bound.get(name)));
+    }
     return undefined;
   }, memberFor(inst, null)));
   // An argument of a top-level instance is written at file level, so another instance's member
