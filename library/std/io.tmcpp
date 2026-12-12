@@ -176,17 +176,20 @@ macro clickCaret(C, cursor, P, s) {
 // how many times its own line has wrapped. Spots are the places a cursor can go (before each
 // character, and after the last), as columns and lines.
 _bline(C, W) = [total({[1...k] < k: {[1...k] > F: {C[1...k] = 10: max(1, ceil(Q[1...k] / W)), C[1...k] = 11: 1, 0}, 0}, 0}) for k = [1...length(C)]] + floor(_col(C) / W) with F = _ff(C), Q = _col(C)
-_bK(C, W, S, R) = _K(C) * {_bline(C, W) >= S: {_bline(C, W) < S + R: 1, 0}, 0}
-_bStart(C, W, S, R, P, s) = (P.x + s * (_FX1[g] + _ADV * mod(_col(C)[O], W)), P.y - s + s * (_FY1[g] - _LEAD * (_bline(C, W)[O] - S))) with O = _ownerK(_bK(C, W, S, R)), g = _glyphK(C, _bK(C, W, S, R))
-_bEnd(C, W, S, R, P, s) = (P.x + s * (_FX2[g] + _ADV * mod(_col(C)[O], W)), P.y - s + s * (_FY2[g] - _LEAD * (_bline(C, W)[O] - S))) with O = _ownerK(_bK(C, W, S, R)), g = _glyphK(C, _bK(C, W, S, R))
 _bspotLine(C, W) = _bline(join(C, [32]), W)
 _bspotCol(C, W) = mod(_col(join(C, [32])), W)
-_bcaretTop(C, c, W, S, P, s) = (P.x + s * (_ADV * M[_at(C, c) + 1] - 0.17), P.y + 0.1 * s - s * _LEAD * (L[_at(C, c) + 1] - S)) with L = _bspotLine(C, W), M = _bspotCol(C, W)
-_bnearest(C, X, Y, W, S, P, s) = {length(C) = 0: 0, sort([0...length(C)], 1000 * abs(L - S - floor((P.y - Y) / (s * _LEAD))) + abs(M - (X - P.x) / (s * _ADV)) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]} with L = _bspotLine(C, W), M = _bspotCol(C, W)
+// The characters in view, by index: those after any \f whose line is in S...S + R - 1 (L is the
+// spot lines, one longer than the text, so the list it filters is never [1...0]).
+_bvis(L, F, S, R) = I[{I < length(L): {I > F: {L[I] >= S: {L[I] < S + R: 1, 0}, 0}, 0}, 0} = 1] with I = [1...length(L)]
+// Strokes of characters C at lines L and columns M (both already relative to the view): only the
+// characters in view are passed, so this costs what fits in the box, however long the text is.
+_vStart(C, L, M, P, s) = (P.x + s * (_FX1[g] + _ADV * M[O]), P.y - s + s * (_FY1[g] - _LEAD * L[O])) with O = _ownerK(_FN[C + 1]), g = _glyphK(C, _FN[C + 1])
+_vEnd(C, L, M, P, s) = (P.x + s * (_FX2[g] + _ADV * M[O]), P.y - s + s * (_FY2[g] - _LEAD * L[O])) with O = _ownerK(_FN[C + 1]), g = _glyphK(C, _FN[C + 1])
+_bnearest(C, L, M, X, Y, S, P, s) = {length(C) = 0: 0, sort([0...length(C)], 1000 * abs(L - S - floor((P.y - Y) / (s * _LEAD))) + abs(M - (X - P.x) / (s * _ADV)) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]}
 
 // Moving the cursor a wrapped line up (d = -1) or down (d = 1), to the nearest column; it stays put
 // at the first or last line.
-_bvert(C, c, W, d) = {L[_at(C, c) + 1] + d < 0: _at(C, c), L[_at(C, c) + 1] + d > max(L): _at(C, c), sort([0...length(C)], 1000 * abs(L - L[_at(C, c) + 1] - d) + abs(X - X[_at(C, c) + 1]) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]} with L = _bspotLine(C, W), X = _bspotCol(C, W)
+_bvert(C, L, X, c, d) = {L[_at(C, c) + 1] + d < 0: _at(C, c), L[_at(C, c) + 1] + d > max(L): _at(C, c), sort([0...length(C)], 1000 * abs(L - L[_at(C, c) + 1] - d) + abs(X - X[_at(C, c) + 1]) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]}
 // The first line in view: where it was left (scroll), moved just enough to show line `here`.
 _view(scroll, here, rows) = max(0, min(max(scroll, here - rows + 1), here))
 
@@ -206,14 +209,21 @@ component TextBox(target, P, s, w, h, cursor = own, look = #2d70b3 width 2.5, sh
   rows = max(1, floor((h - 0.8 * s - 1.4 * s) / (s * _LEAD)) + 1) . hidden
   // The view scrolls only when the cursor leaves it: scroll is where it was last left.
   scroll = 0 . hidden
-  here = _bspotLine(target, cols)[_at(target, cursor) + 1] . hidden
-  top = _view(scroll, here, rows) . hidden
+  // Only the text up to a little past the view is laid out: the view ends at most rows lines below
+  // the cursor, and a line holds at most cols characters (bar zero-width control codes).
+  cut = min(length(target), max(_ff(target), _at(target, cursor) + (rows + 1) * cols + 8)) . hidden
+  part = {cut = 0: [], target[1...cut]} . hidden
+  lay = _bspotLine(part, cols) . hidden
+  spot = _bspotCol(part, cols) . hidden
+  ck = _at(part, cursor) + 1 . hidden
+  top = _view(scroll, lay[ck], rows) . hidden
+  vis = _bvis(lay, _ff(part), top, rows) . hidden
   Q = (P.x + 0.4 * s, P.y - 0.4 * s) . hidden
   polygon((P.x, P.y), (P.x + w, P.y), (P.x + w, P.y - h), (P.x, P.y - h)) {showBox = 1} . boxLook
-  polygon((P.x, P.y), (P.x + w - b * arrows, P.y), (P.x + w - b * arrows, P.y - h), (P.x, P.y - h)) {clickable = 1} . fill 0 width 0 click(cursor -> _bnearest(target, x, y, cols, top, Q, s), scroll -> top)
-  (1 - t) * _bStart(target, cols, top, rows, Q, s) + t * _bEnd(target, cols, top, rows, Q, s) . look
-  (1 - t) * _bcaretTop(target, cursor, cols, top, Q, s) + t * (_bcaretTop(target, cursor, cols, top, Q, s) - (0, 1.35 * s)) {showCaret = 1} . caretLook
-  polygon((P.x + w - b, P.y - [0, h - b]), (P.x + w, P.y - [0, h - b]), (P.x + w, P.y - [b, h]), (P.x + w - b, P.y - [b, h])) {arrows = 1} . arrowLook click(cursor -> _bvert(target, cursor, cols, {index = 1: -1, 1}), scroll -> _view(top, _bspotLine(target, cols)[_bvert(target, cursor, cols, {index = 1: -1, 1}) + 1], rows))
+  polygon((P.x, P.y), (P.x + w - b * arrows, P.y), (P.x + w - b * arrows, P.y - h), (P.x, P.y - h)) {clickable = 1} . fill 0 width 0 click(cursor -> _bnearest(part, lay, spot, x, y, top, Q, s), scroll -> top)
+  (1 - t) * _vStart(part[vis], lay[vis] - top, spot[vis], Q, s) + t * _vEnd(part[vis], lay[vis] - top, spot[vis], Q, s) . look
+  (1 - t) * (Q.x + s * (_ADV * spot[ck] - 0.17), Q.y + 0.1 * s - s * _LEAD * (lay[ck] - top)) + t * (Q.x + s * (_ADV * spot[ck] - 0.17), Q.y - 1.25 * s - s * _LEAD * (lay[ck] - top)) {showCaret = 1} . caretLook
+  polygon((P.x + w - b, P.y - [0, h - b]), (P.x + w, P.y - [0, h - b]), (P.x + w, P.y - [b, h]), (P.x + w - b, P.y - [b, h])) {arrows = 1} . arrowLook click(cursor -> _bvert(part, lay, spot, cursor, {index = 1: -1, 1}), scroll -> _view(top, lay[_bvert(part, lay, spot, cursor, {index = 1: -1, 1}) + 1], rows))
   polygon((P.x + w - 0.75 * b, P.y - [0.65, h / b - 0.65] * b), (P.x + w - 0.25 * b, P.y - [0.65, h / b - 0.65] * b), (P.x + w - 0.5 * b, P.y - [0.3, h / b - 0.3] * b)) {arrows = 1} . arrowLook
 }
 
