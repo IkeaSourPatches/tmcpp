@@ -1,5 +1,5 @@
 // A typewriter: click the keys, and what you type appears in the box, in std/io's font. Click in
-// the box to move the cursor. Text in Desmos is a list of character codes; codes("...") writes one.
+// the box, or use its arrow buttons, to move the cursor. Text in Desmos is a list of character codes; codes("...") writes one.
 
 import "std/io"
 
@@ -10,4 +10,4 @@ print(title, (-9.5, 6.5), 0.6, #1d3557 width 2)
 
 text = []
 new FullKeyboard(text, (-8.7, -0.8), 1.2) as keys
-new TextBox(text, keys.cursor, (-9.5, 5.5), 0.7, 19, 5) as box
+new TextBox(text, (-9.5, 5.5), 0.7, 19, 5, cursor = keys.cursor) as box

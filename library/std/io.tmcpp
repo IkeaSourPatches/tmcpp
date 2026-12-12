@@ -11,7 +11,9 @@
 //                          cursor (arrows, HOME, END): every printable character.
 //   caret(text, c, P, size, look)  the cursor bar after c characters, laid out like print.
 //   clickCaret(text, cursor, P, size)  clicking the text moves the variable cursor (keys.cursor) there.
-//   TextBox(text, cursor, P, size, w, h)  all of it in a w-by-h box: wraps, scrolls, click to place.
+//   TextBox(text, P, size, w, h, cursor = keys.cursor)  all of it in a w-by-h box: wraps, scrolls,
+//                          click to place,
+//                          line buttons; every part can be styled or switched off.
 //   bell(text)             beeps (Desmos's tone) whenever a new \a appears in text.
 // Desmos has no strings, so text is a list of codes; that is what lets it change while the graph runs.
 
@@ -179,25 +181,40 @@ _bStart(C, W, S, R, P, s) = (P.x + s * (_FX1[g] + _ADV * mod(_col(C)[O], W)), P.
 _bEnd(C, W, S, R, P, s) = (P.x + s * (_FX2[g] + _ADV * mod(_col(C)[O], W)), P.y - s + s * (_FY2[g] - _LEAD * (_bline(C, W)[O] - S))) with O = _ownerK(_bK(C, W, S, R)), g = _glyphK(C, _bK(C, W, S, R))
 _bspotLine(C, W) = _bline(join(C, [32]), W)
 _bspotCol(C, W) = mod(_col(join(C, [32])), W)
-_bcaretTop(C, c, W, S, P, s) = (P.x + s * (_ADV * _bspotCol(C, W)[_at(C, c) + 1] - 0.17), P.y + 0.1 * s - s * _LEAD * (_bspotLine(C, W)[_at(C, c) + 1] - S))
-_bnearest(C, X, Y, W, S, P, s) = {length(C) = 0: 0, sort([0...length(C)], 1000 * abs(_bspotLine(C, W) - S - floor((P.y - Y) / (s * _LEAD))) + abs(_bspotCol(C, W) - (X - P.x) / (s * _ADV)) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]}
+_bcaretTop(C, c, W, S, P, s) = (P.x + s * (_ADV * M[_at(C, c) + 1] - 0.17), P.y + 0.1 * s - s * _LEAD * (L[_at(C, c) + 1] - S)) with L = _bspotLine(C, W), M = _bspotCol(C, W)
+_bnearest(C, X, Y, W, S, P, s) = {length(C) = 0: 0, sort([0...length(C)], 1000 * abs(L - S - floor((P.y - Y) / (s * _LEAD))) + abs(M - (X - P.x) / (s * _ADV)) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]} with L = _bspotLine(C, W), M = _bspotCol(C, W)
+
+// Moving the cursor a wrapped line up (d = -1) or down (d = 1), to the nearest column; it stays put
+// at the first or last line.
+_bvert(C, c, W, d) = {L[_at(C, c) + 1] + d < 0: _at(C, c), L[_at(C, c) + 1] + d > max(L): _at(C, c), sort([0...length(C)], 1000 * abs(L - L[_at(C, c) + 1] - d) + abs(X - X[_at(C, c) + 1]) + 100000 * {[1...length(C) + 1] <= _ff(C): 1, 0})[1]} with L = _bspotLine(C, W), X = _bspotCol(C, W)
+// The first line in view: where it was left (scroll), moved just enough to show line `here`.
+_view(scroll, here, rows) = max(0, min(max(scroll, here - rows + 1), here))
 
 // A text box: a w-by-h box with its top-left corner at P, showing text (a list of codes) in letters
-// s tall. Lines wrap at the box's width, and when there are more lines than fit it scrolls to keep
-// the cursor in view (word wrap is not done: a long word breaks at the edge). Clicking in the box
-// moves cursor there; pair it with a FullKeyboard and pass
-// keys.cursor, so typing goes into the box: new TextBox(text, keys.cursor, (-9, 6), 0.7, 18, 5) as box
-component TextBox(target, cursor, P, s, w, h) {
-  cols = max(1, floor((w - 0.8 * s - 0.6667 * s) / (s * _ADV)) + 1) . hidden
+// s tall. Lines wrap at the box's width (by character: a long word breaks at the edge), and when
+// there are more lines than fit it scrolls to keep the cursor in view. Clicking in the box moves
+// the cursor there, and the arrow buttons move it a line up or down. To type into it, pair it with
+// a FullKeyboard: new TextBox(text, (-9, 6), 0.7, 18, 5, cursor = keys.cursor) as box
+// Options, each with a default: cursor (the variable holding the cursor; the box has its own if
+// none is given), look (the text's style), showBox and boxLook (the frame), showCaret
+// and caretLook, clickable (click to place the cursor), arrows and arrowLook (the line buttons).
+// The switches are 1 for on and 0 for off: new TextBox(..., arrows = 0, look = #red) as box
+component TextBox(target, P, s, w, h, cursor = own, look = #2d70b3 width 2.5, showBox = 1, boxLook = #2d70b3 fill 0.04 width 1.5, showCaret = 1, caretLook = #c74440 width 2.5, clickable = 1, arrows = 1, arrowLook = #2d70b3 fill 0.12 width 1.5) {
+  own = 0 . hidden  // the box's own cursor, when no cursor is passed in
+  b = 1.6 * s . hidden
+  cols = max(1, floor((w - b * arrows - 0.8 * s - 0.6667 * s) / (s * _ADV)) + 1) . hidden
   rows = max(1, floor((h - 0.8 * s - 1.4 * s) / (s * _LEAD)) + 1) . hidden
-  // The view scrolls only when the cursor leaves it: scroll is where it was last left, and top moves
-  // just enough to keep the cursor's line in view.
+  // The view scrolls only when the cursor leaves it: scroll is where it was last left.
   scroll = 0 . hidden
   here = _bspotLine(target, cols)[_at(target, cursor) + 1] . hidden
-  top = max(0, min(max(scroll, here - rows + 1), here)) . hidden
-  polygon((P.x, P.y), (P.x + w, P.y), (P.x + w, P.y - h), (P.x, P.y - h)) . #2d70b3 fill 0.04 width 1.5 click(cursor -> _bnearest(target, x, y, cols, top, (P.x + 0.4 * s, P.y - 0.4 * s), s), scroll -> top)
-  (1 - t) * _bStart(target, cols, top, rows, (P.x + 0.4 * s, P.y - 0.4 * s), s) + t * _bEnd(target, cols, top, rows, (P.x + 0.4 * s, P.y - 0.4 * s), s) . #2d70b3 width 2.5
-  (1 - t) * _bcaretTop(target, cursor, cols, top, (P.x + 0.4 * s, P.y - 0.4 * s), s) + t * (_bcaretTop(target, cursor, cols, top, (P.x + 0.4 * s, P.y - 0.4 * s), s) - (0, 1.35 * s)) . #c74440 width 2.5
+  top = _view(scroll, here, rows) . hidden
+  Q = (P.x + 0.4 * s, P.y - 0.4 * s) . hidden
+  polygon((P.x, P.y), (P.x + w, P.y), (P.x + w, P.y - h), (P.x, P.y - h)) {showBox = 1} . boxLook
+  polygon((P.x, P.y), (P.x + w - b * arrows, P.y), (P.x + w - b * arrows, P.y - h), (P.x, P.y - h)) {clickable = 1} . fill 0 width 0 click(cursor -> _bnearest(target, x, y, cols, top, Q, s), scroll -> top)
+  (1 - t) * _bStart(target, cols, top, rows, Q, s) + t * _bEnd(target, cols, top, rows, Q, s) . look
+  (1 - t) * _bcaretTop(target, cursor, cols, top, Q, s) + t * (_bcaretTop(target, cursor, cols, top, Q, s) - (0, 1.35 * s)) {showCaret = 1} . caretLook
+  polygon((P.x + w - b, P.y - [0, h - b]), (P.x + w, P.y - [0, h - b]), (P.x + w, P.y - [b, h]), (P.x + w - b, P.y - [b, h])) {arrows = 1} . arrowLook click(cursor -> _bvert(target, cursor, cols, {index = 1: -1, 1}), scroll -> _view(top, _bspotLine(target, cols)[_bvert(target, cursor, cols, {index = 1: -1, 1}) + 1], rows))
+  polygon((P.x + w - 0.75 * b, P.y - [0.65, h / b - 0.65] * b), (P.x + w - 0.25 * b, P.y - [0.65, h / b - 0.65] * b), (P.x + w - 0.5 * b, P.y - [0.3, h / b - 0.3] * b)) {arrows = 1} . arrowLook
 }
 
 // Ring a bell, a short beep through Desmos's tone(), each time a new \a (code 7) appears in text C.
