@@ -1,15 +1,16 @@
 // tmcpp describe: what a graph offers, for people and AI tools: its sliders (with ranges), and the
 // functions, components, classes and colours it defines or imports, with their parameters.
 import { buildConfig, textToRaw } from "./tmc-core.js";
-import { compileFile, loadNode } from "./load-node.js";
+import { compile } from "./compile.js";
+import { loadNode } from "./load-node.js";
 import { resolveImports } from "./imports.js";
+import { componentHeader, importedName, stripComment } from "./symbols.js";
 import { STD } from "./std/index.js";
 import { latexToTmc } from "./latex.js";
 
 const math = (l) => { if (l == null || l === "") return null; try { return latexToTmc(String(l)); } catch { return String(l); } };
 
 const DEF = /^(?:let\s+)?([A-Za-z][A-Za-z0-9_]*)\(([^()]*)\)\s*=(?!=)\s*(.*)$/;
-const COMP = /^(?:component|macro)\s+([A-Za-z][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*\{/;
 const CLASS = /^class\s+([A-Za-z][\w-]*)/;
 const ENUM = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*enum\s*\(([^()]*)\)/;
 const COLOR = /^color\s+([A-Za-z][\w-]*)\s+(#[0-9a-fA-F]{3,6})\b/;
@@ -19,17 +20,18 @@ function definitions(text) {
   const out = { functions: [], components: [], classes: [], colors: [], enums: [] };
   const blocks = []; // "component" or "other", one per open {
   text.split(/\r?\n/).forEach((raw, i) => {
-    const line = raw.replace(/\/\/.*$/, "").trim();
+    const line = stripComment(raw).trim();
     if (!line) return;
     if (line.startsWith("}")) blocks.pop();
     const top = blocks.length === 0, inComponent = blocks.includes("component");
+    const header = componentHeader(line);
     let m;
     if ((m = ENUM.exec(line))) out.enums.push({ name: m[1], members: m[2].split(",").map((p) => p.trim()).filter(Boolean), line: i + 1 });
-    else if (top && (m = COMP.exec(line))) out.components.push({ name: m[1], params: m[2].split(",").map((p) => p.trim()).filter(Boolean), line: i + 1 });
+    else if (top && header) out.components.push({ name: header.name, params: header.params, line: i + 1 });
     else if (top && (m = CLASS.exec(line))) out.classes.push({ name: m[1], line: i + 1 });
     else if (top && (m = COLOR.exec(line))) out.colors.push({ name: m[1], hex: m[2], line: i + 1 });
     else if (!inComponent && (m = DEF.exec(line))) out.functions.push({ name: m[1], params: m[2].split(",").map((p) => p.trim()).filter(Boolean), line: i + 1 });
-    if (line.endsWith("{") && !/^class\b/.test(line)) blocks.push(COMP.test(line) ? "component" : "other");
+    if (line.endsWith("{") && !/^class\b/.test(line)) blocks.push(header ? "component" : "other");
   });
   return out;
 }
@@ -41,21 +43,22 @@ const writtenName = (latexName, names) => {
 };
 
 export async function describe(source, { path = "" } = {}) {
-  const r = await compileFile(source, path);
   const from = path.replace(/\\/g, "/");
   const libs = await resolveImports(source, loadNode, from);
+  const r = compile(source, { libraries: libs, from });
   const own = definitions(source);
   const imported = [];
   for (const imp of r.imports ?? []) {
     const text = libs.get(imp.id) ?? STD[imp.id];
     if (typeof text !== "string") continue;
     const d = definitions(text);
-    const pre = imp.ns ? `${imp.ns}.` : "";
+    const visible = (defs, kind) => defs.flatMap((def) => {
+      const name = importedName(imp, def.name, kind);
+      return name ? [{ ...def, name }] : [];
+    });
     imported.push({ import: imp.spec, as: imp.ns ?? null,
-      functions: d.functions.map((f) => ({ ...f, name: pre + f.name })),
-      components: d.components.map((c) => ({ ...c, name: pre + c.name })),
-      classes: d.classes.map((c) => ({ ...c, name: imp.ns ? `${imp.ns}-${c.name}` : c.name })),
-      colors: d.colors.map((c) => ({ ...c, name: imp.ns ? `${imp.ns}-${c.name}` : c.name })) });
+      functions: visible(d.functions), components: visible(d.components),
+      classes: visible(d.classes, "class"), colors: visible(d.colors, "color") });
   }
   const sliders = [];
   if (!r.errors.length) {

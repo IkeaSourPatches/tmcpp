@@ -3,6 +3,7 @@
 // alone (plus library sources for imports), line by line, so it answers instantly as you type.
 // Positions are { line, col }, both counting from 0.
 import { parseImport, normalizeId } from "./imports.js";
+import { componentHeader, importedName, stripComment } from "./symbols.js";
 import { STD } from "./std/index.js";
 
 // ---------- what each word means ----------
@@ -52,26 +53,22 @@ const BUILTIN_COLORS = { red: "#c74440", blue: "#2d70b3", green: "#388c46", purp
 
 // ---------- the index: what a file defines, and where ----------
 
-const COMP = /^(\s*)(?:component|macro)\s+([A-Za-z][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*\{\s*$/;
 const DEF = /^(\s*)(?:let\s+)?([A-Za-z][A-Za-z0-9_]*)\s*(?:\(([^()]*)\))?\s*=(?!=)/;
 const CLASS = /^(\s*)class\s+([A-Za-z_][\w-]*)/;
 const COLOR = /^(\s*)color\s+([A-Za-z_][\w-]*)\s+(#[0-9a-fA-F]{3,6})/;
 const NEW = /^(\s*)new\s+([A-Za-z][\w.]*)\s*\((.*)\)(?:\s+for\s+.*?)?\s+as\s+([A-Za-z][A-Za-z0-9_]*)/;
 const ENUM = /^(\s*)([A-Za-z][A-Za-z0-9_]*)\s*=\s*enum\s*\(([^()]*)\)/;
 
-const stripComment = (line) => {
-  let inStr = false;
-  for (let i = 0; i < line.length; i++) {
-    if (line[i] === "\\" && inStr) { i++; continue; }
-    if (line[i] === '"') inStr = !inStr;
-    else if (!inStr && line.startsWith("//", i)) return line.slice(0, i);
-  }
-  return line;
-};
-const params = (text) => text.split(",").map((p) => p.trim()).filter(Boolean).map((p) => {
-  const m = p.match(/^(abstract\s+)?([A-Za-z][A-Za-z0-9_]*)\s*(?:=\s*(.*))?$/);
-  return m ? { name: m[2], abstract: !!m[1], default: m[3]?.trim() } : { name: p };
-});
+function componentParams(line, args) {
+  let start = line.indexOf("(") + 1;
+  return args.map((p) => {
+    // Search past earlier defaults, which can refer to other names.
+    const col = line.indexOf(p, start);
+    start = col + p.length;
+    const m = p.match(/^(abstract\s+)?([A-Za-z][A-Za-z0-9_]*)\s*(?:=\s*(.*))?$/);
+    return m ? { name: m[2], col: col + (m[1]?.length ?? 0), abstract: !!m[1], default: m[3]?.trim() } : { name: p, col };
+  });
+}
 
 /** Definitions in one source. */
 export function index(text) {
@@ -85,10 +82,11 @@ export function index(text) {
     if (t.startsWith("}")) { depth--; if (comp && depth === comp.depth) { comp.end = line; comp = null; } }
     const col = (name, from = 0) => l.indexOf(name, from);
     let m;
-    if ((m = COMP.exec(l))) {
-      const c = { name: m[2], params: params(m[3]), locals: new Map(), instances: new Map(), line, start: line, end: lines.length - 1, depth, text: t };
+    const header = componentHeader(l);
+    if (header) {
+      const c = { name: header.name, params: componentParams(l, header.params), locals: new Map(), instances: new Map(), line, start: line, end: lines.length - 1, depth, text: t };
       out.components.set(c.name, c);
-      out.defs.push({ name: c.name, kind: "component", line, col: col(c.name, m[1].length + 5), text: t.replace(/\s*\{$/, "") });
+      out.defs.push({ name: c.name, kind: "component", line, col: header.col, text: t.replace(/\s*\{$/, "") });
       comp = c;
     } else if (/^import\b/.test(t)) {
       const p = parseImport(t);
@@ -116,7 +114,7 @@ export function index(text) {
       const name = m[2];
       if (!((name === "x" || name === "y") && !m[3]) && !(name === "r" && !m[3] && !comp)) {
         const kind = m[3] !== undefined ? "function" : /\[[^\[\]]*:[^\[\]]*\]/.test(t) || /^[A-Za-z][\w]*\s*=\s*-?[\d.]+\s*(\.|$|\[)/.test(t) ? "slider" : "variable";
-        const d = { name, kind, line, col: col(name, m[1].length), text: t, scope: comp?.name ?? null, params: m[3] !== undefined ? params(m[3]).map((p) => p.name) : null, let: /^\s*let\b/.test(l) };
+        const d = { name, kind, line, col: col(name, m[1].length), text: t, scope: comp?.name ?? null, params: m[3]?.split(",").map((p) => p.trim()).filter(Boolean) ?? null, let: /^\s*let\b/.test(l) };
         if (comp) { if (!comp.locals.has(name)) comp.locals.set(name, d); }
         if (!out.defs.some((x) => x.name === name && x.scope === d.scope && x.kind !== "member")) out.defs.push(d);
       }
@@ -179,7 +177,11 @@ function importsOf(idx, { libraries = {}, from = "" } = {}) {
     return { imp, id, source, idx: typeof source === "string" ? index(source) : null };
   }).filter((x) => x.idx);
 }
-const isPrivate = (name) => name.startsWith("_");
+function importedDef(lib, name, kind) {
+  return lib.idx.defs.find((d) => !d.scope &&
+    (kind ? d.kind === kind : d.kind !== "class" && d.kind !== "color") &&
+    importedName(lib.imp, d.name, d.kind) === name);
+}
 
 /** Where a name comes from, as seen from a line: a component's param or local, the file, or an import. */
 function resolve(idx, name, line, path, opts, col = -1) {
@@ -189,9 +191,9 @@ function resolve(idx, name, line, path, opts, col = -1) {
     const l = idx.lines[line] ?? "";
     const nm = col >= 0 && l.match(/\bnew\s+([A-Za-z][\w.]*)\s*\(/);
     if (nm && col > nm.index && /^\s*=(?!=)/.test(l.slice(col + name.length)) && /[(,]\s*$/.test(l.slice(0, col))) {
-      const c = idx.components.get(nm[1]) ?? libComponent(idx, nm[1], opts)?.comp;
-      const p = c?.params.find((x) => x.name === name);
-      if (p) return { kind: "param", comp: c, param: p, via: idx.components.has(nm[1]) ? null : { name: nm[1] } };
+      const target = findComponent(idx, nm[1], opts);
+      const p = target?.comp.params.find((x) => x.name === name);
+      if (p) return { kind: "param", ...target, param: p };
     }
     if (comp && (line > comp.start || col < 0 || col > (idx.lines[line] ?? "").indexOf("("))) {
       const p = comp.params.find((x) => x.name === name);
@@ -205,9 +207,7 @@ function resolve(idx, name, line, path, opts, col = -1) {
     if (c) return { kind: "def", def: idx.defs.find((d) => d.kind === "component" && d.name === name) };
     for (const lib of importsOf(idx, opts)) {
       if (lib.imp.ns && lib.imp.ns === name) return { kind: "import", lib };
-      if (lib.imp.ns || isPrivate(name)) continue;
-      if (lib.imp.names && !lib.imp.names.some((n) => n.replace(/^[.#]/, "") === name)) continue;
-      const d = lib.idx.defs.find((x) => x.name === name && !x.scope);
+      const d = importedDef(lib, name);
       if (d) return { kind: "lib", lib, def: d };
     }
     return null;
@@ -216,28 +216,28 @@ function resolve(idx, name, line, path, opts, col = -1) {
   const base = path[0];
   const inst = (comp && comp.instances.get(base)) ?? idx.instances.get(base);
   if (inst) {
-    const c = idx.components.get(inst.comp) ?? libComponent(idx, inst.comp, opts)?.comp;
-    if (!c) return null;
+    const target = findComponent(idx, inst.comp, opts);
+    if (!target) return null;
+    const c = target.comp;
     if (path.length > 1) return null;
     const p = c.params.find((x) => x.name === name);
-    if (p) return { kind: "param", comp: c, param: p, via: inst };
+    if (p) return { kind: "param", ...target, param: p, via: inst };
     const local = c.locals.get(name) ?? (c.instances.has(name) ? { name, kind: "instance", line: c.instances.get(name).line, text: "" } : null);
-    if (local) return { kind: "def", def: local, via: inst, lib: libComponent(idx, inst.comp, opts)?.lib };
+    if (local) return { kind: "def", def: local, via: inst, lib: target.lib };
     return null;
   }
   for (const lib of importsOf(idx, opts)) {
-    if (lib.imp.ns !== base || isPrivate(name)) continue;
-    const d = lib.idx.defs.find((x) => x.name === name && !x.scope);
+    if (lib.imp.ns !== base) continue;
+    const d = importedDef(lib, base + "." + name);
     if (d) return { kind: "lib", lib, def: d };
   }
   return null;
 }
-function libComponent(idx, name, opts) {
-  const [ns, n] = name.includes(".") ? name.split(".") : [null, name];
+function findComponent(idx, name, opts) {
+  if (idx.components.has(name)) return { comp: idx.components.get(name) };
   for (const lib of importsOf(idx, opts)) {
-    if ((ns && lib.imp.ns !== ns) || (!ns && lib.imp.ns)) continue;
-    const comp = lib.idx.components.get(n);
-    if (comp && !isPrivate(n)) return { lib, comp };
+    const d = importedDef(lib, name, "component");
+    if (d) return { lib, comp: lib.idx.components.get(d.name) };
   }
   return null;
 }
@@ -262,9 +262,8 @@ function hoverRaw(text, pos, opts) {
     const own = idx.defs.find((d) => d.kind === "class" && d.name === tok.name);
     if (own) return code(own.text);
     for (const lib of libs()) {
-      const n = lib.imp.ns && tok.name.startsWith(lib.imp.ns + "-") ? tok.name.slice(lib.imp.ns.length + 1) : tok.name;
-      const d = lib.idx.defs.find((x) => x.kind === "class" && x.name === n);
-      if (d && !isPrivate(n)) return code(d.text) + where(lib);
+      const d = importedDef(lib, tok.name, tok.kind);
+      if (d) return code(d.text) + where(lib);
     }
     return `Unknown class \`.${tok.name}\``;
   }
@@ -274,8 +273,7 @@ function hoverRaw(text, pos, opts) {
     const own = idx.defs.find((d) => d.kind === "color" && d.name.toLowerCase() === tok.name.toLowerCase());
     if (own) return code(own.text);
     for (const lib of libs()) {
-      const n = lib.imp.ns && tok.name.startsWith(lib.imp.ns + "-") ? tok.name.slice(lib.imp.ns.length + 1) : tok.name;
-      const d = lib.idx.defs.find((x) => x.kind === "color" && x.name === n);
+      const d = importedDef(lib, tok.name, tok.kind);
       if (d) return code(d.text) + where(lib);
     }
     return null;
@@ -302,7 +300,7 @@ function hoverRaw(text, pos, opts) {
     return code(sig(c ?? { name: d.name, params: [] })) + where(lib) + (members.length ? `\n\nMembers: ${members.map((m) => `\`${m}\``).join(", ")}` : "");
   }
   if (d.kind === "instance") {
-    const c = idx.components.get(d.comp) ?? libComponent(idx, d.comp, opts)?.comp;
+    const c = findComponent(idx, d.comp, opts)?.comp;
     return `Instance of ${code(c ? sig(c) : d.comp)}` + (c ? `\n\nMembers: ${[...c.params.map((p) => p.name), ...c.locals.keys()].map((m) => `\`${d.name}.${m}\``).join(", ")}` : "");
   }
   if (d.kind === "member") return `\`${d.name}\` = ${d.value}, a member of enum \`${d.of}\``;
@@ -323,7 +321,7 @@ export function completeMembers(text, pos, opts = {}) {
   const comp = [...idx.components.values()].find((c) => pos.line > c.start && pos.line <= c.end);
   const inst = (comp && comp.instances.get(base)) ?? idx.instances.get(base);
   if (inst) {
-    const c = idx.components.get(inst.comp) ?? libComponent(idx, inst.comp, opts)?.comp;
+    const c = findComponent(idx, inst.comp, opts)?.comp;
     if (!c) return null;
     return { from, options: [
       ...c.params.map((p) => ({ label: p.name, detail: `parameter of ${c.name}`, kind: "property" })),
@@ -333,7 +331,7 @@ export function completeMembers(text, pos, opts = {}) {
   }
   for (const lib of importsOf(idx, opts)) {
     if (lib.imp.ns !== base) continue;
-    return { from, options: lib.idx.defs.filter((d) => !d.scope && !isPrivate(d.name) && ["function", "variable", "slider", "component", "enum"].includes(d.kind))
+    return { from, options: lib.idx.defs.filter((d) => !d.scope && importedName(lib.imp, d.name, d.kind) && ["function", "variable", "slider", "component", "enum"].includes(d.kind))
       .map((d) => ({ label: d.name, detail: d.kind === "function" ? `${d.name}(${(d.params ?? []).join(", ")})` : d.kind, kind: d.kind === "function" ? "function" : d.kind === "component" ? "class" : "variable" })) };
   }
   // Points have .x and .y
@@ -351,8 +349,7 @@ export function definition(text, pos, opts = {}) {
     const own = idx.defs.find((d) => d.kind === tok.kind && d.name.toLowerCase() === tok.name.toLowerCase());
     if (own) return { line: own.line, col: own.col, end: own.col + own.name.length };
     for (const lib of importsOf(idx, opts)) {
-      const n = lib.imp.ns && tok.name.startsWith(lib.imp.ns + "-") ? tok.name.slice(lib.imp.ns.length + 1) : tok.name;
-      const d = lib.idx.defs.find((x) => x.kind === tok.kind && x.name === n);
+      const d = importedDef(lib, tok.name, tok.kind);
       if (d) return { lib: lib.id, line: d.line, col: d.col, end: d.col + d.name.length };
     }
     return null;
@@ -360,11 +357,8 @@ export function definition(text, pos, opts = {}) {
   const r = resolve(idx, tok.name, tok.line, tok.path, opts, tok.col);
   if (!r) return null;
   if (r.kind === "param") {
-    const line = idx.lines[r.comp.line] ?? "";
-    const head = r.via ? null : r.comp;
-    if (!head && !idx.components.has(r.comp.name)) return null;
-    const c = line.indexOf(r.param.name, line.indexOf("("));
-    return { line: r.comp.line, col: c, end: c + r.param.name.length };
+    const col = r.param.col;
+    return { ...(r.lib && { lib: r.lib.id }), line: r.comp.line, col, end: col + r.param.name.length };
   }
   if (r.kind === "import") return { line: r.lib.imp.line, col: 0, end: (idx.lines[r.lib.imp.line] ?? "").length };
   const d = r.def;

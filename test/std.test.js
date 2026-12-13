@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { buildConfig, textToRaw } from "../src/tmc-core.js";
 import { compile } from "../src/compile.js";
+import { componentHeader, stripComment } from "../src/symbols.js";
 import { STD } from "../src/std/index.js";
 
 test("src/std/index.js matches library/std (run npm run build:std after editing it)", () => {
@@ -28,13 +29,14 @@ const macroArg = (param, i) => (/^(look|tail|style|tails?)$/i.test(param.trim())
 /** A file that imports `id` (whose source is `src`) and uses every definition in it once. */
 function usesOf(id, src) {
   const use = [`import "${id}"`, "n = 0"];
-  [...src.matchAll(/^component\s+(\w+)\s*\(([^)]*)\)/gm)].forEach(([, name, params], i) => {
-    const req = params.split(",").map((p) => p.trim()).filter((p) => p && !p.includes("="));
+  const headers = src.split(/\r?\n/).map((l) => componentHeader(stripComment(l))).filter((h) => h && !h.name.startsWith("_"));
+  headers.filter((h) => h.kind === "component").forEach(({ name, params }, i) => {
+    const req = params.filter((p) => !p.includes("="));
     use.push(`new ${name}(${req.map(arg).join(", ")}) as c${i}`);
   });
   // A macro is used on a line of its own; its lines are only checked once they're written out.
-  [...src.matchAll(/^macro\s+(\w+)\s*\(([^)]*)\)/gm)].forEach(([, name, params]) => {
-    use.push(`${name}(${params.split(",").map((p) => p.trim()).filter(Boolean).map(macroArg).join(", ")})`);
+  headers.filter((h) => h.kind === "macro").forEach(({ name, params }) => {
+    use.push(`${name}(${params.map(macroArg).join(", ")})`);
   });
   [...src.matchAll(/^class\s+([\w-]+)/gm)].forEach(([, c], i) => use.push(`(${i}, -5) .${c}`));
   [...src.matchAll(/^color\s+([\w-]+)/gm)].forEach(([, c], i) => use.push(`(${i}, -6) #${c}`));
@@ -56,6 +58,11 @@ for (const [id, src] of Object.entries(STD)) {
     assert.deepEqual(problems(usesOf(id, src)), []);
   });
 }
+
+test("the std check exercises Controller with its list and action defaults", () => {
+  const use = usesOf("std/io", STD["std/io"]);
+  assert.ok(use.some((line) => /^new Controller\(\(1, 1\), 1\) as c\d+$/.test(line)), use.join("\n"));
+});
 
 test("the std check writes out macros too, and catches a broken one", () => {
   const good = "glowAlpha = 0.3\nmacro Glow(shape, look) {\n  shape  look fill glowAlpha opacity 0\n}";
