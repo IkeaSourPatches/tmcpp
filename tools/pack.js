@@ -3,27 +3,26 @@
 // Builds it, then writes release/tmcpp-extension-<version>.zip (manifest, dist and icons), which can be
 // unzipped and loaded with "Load unpacked", or uploaded to the Chrome Web Store.
 // The zip is written here with Node's zlib, so it works the same on Windows, macOS and Linux.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
 import { join, relative } from "node:path";
 
 await import("./build-ext.js");
 
-const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const root = fileURLToPath(new URL("..", import.meta.url));
 const ext = join(root, "extension");
-const { version } = JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8"));
+const manifest = JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8"));
+const { version, background, content_scripts, icons } = manifest;
 
-const files = [];
-const walk = (dir) => {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) walk(path);
-    else files.push(path);
-  }
-};
-files.push(join(ext, "manifest.json"));
-walk(join(ext, "dist"));
-for (const name of readdirSync(join(ext, "icons"))) if (name.endsWith(".png")) files.push(join(ext, "icons", name));
+// A local dist/ can also hold old builds and source maps. Only ship this manifest's files.
+const files = [...new Set([
+  "manifest.json",
+  background.service_worker,
+  ...content_scripts.flatMap((script) => [...script.js, ...(script.css ?? [])]),
+  ...Object.values(icons),
+  ...Object.values(manifest.action?.default_icon ?? {}),
+])].map((name) => join(ext, name));
 
 // CRC-32 (the zip format's checksum)
 const table = Array.from({ length: 256 }, (_, n) => {

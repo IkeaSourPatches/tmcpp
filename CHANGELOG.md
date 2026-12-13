@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- The browser extension packer handles spaces and non-ASCII checkout paths. The ZIP contains only the manifest, scripts and icons declared for this build.
 - The bundled `examples/prism-post.tmc` now matches the seven routes in the TMC++ source.
 - `check` and `preview` reject malformed slider values and non-finite ratios before opening a browser. Previews also check frame counts, ranges and image dimensions.
 - **From graph** preserves edits to one-sided slider bounds, curve domains and explicit palette colours, even after a live update to another row. Moving or inserting rows inside a loop or macro keeps the new order and gives a warning.

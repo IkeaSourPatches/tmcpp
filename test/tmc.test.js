@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { buildConfig, textToRaw } from "../src/tmc-core.js";
 import { compile } from "../src/compile.js";
 
@@ -49,7 +50,7 @@ test("tmcpp new writes the hello world; a missing file is a plain message, not a
   const { mkdtempSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const cli = new URL("../src/cli.js", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+  const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
   const dir = mkdtempSync(join(tmpdir(), "tmcpp-new-"));
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: "utf8" });
   const missing = run("graph.tmcpp");
