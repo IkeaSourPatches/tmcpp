@@ -33,6 +33,8 @@ The README explains how to load the extension in Chrome. After rebuilding it, re
 - **Update the syntax reference** in `docs/syntax/` (one page per topic) when you add or change syntax, and the README only if it changes the essentials. Every `js` code block in them should compile and pass `tmcpp check`. Give each topic its own heading, so it can be linked, then run `npm run build:docs` to update the contents list in `docs/syntax/README.md`; a test fails if you forget, or if a `#heading` link points nowhere. Note user-facing changes under "Unreleased" in `CHANGELOG.md`.
 - **Error messages** name the TMC++ line, say what's wrong in plain words, and suggest a fix where there is one, like `Unknown class '.curv' (did you mean '.curve'?)`.
 
+Some graphs in `examples/` have a compiled `.tmc` next to the `.tmcpp` source. If you change one, regenerate its companion with `node src/cli.js examples/demo.tmcpp > examples/demo.tmc` (substitute the graph name). The example tests compare both files using LF line endings.
+
 ## The std libraries
 
 The built-in libraries (`import "std/ui"`) live in `library/std/*.tmcpp`. After editing one, run `npm run build:std`; a test fails if the bundled copy is out of date. Every definition is compiled, used once and parsed in `test/std.test.js`. For anything that draws, also check it in real Desmos, because the parser accepts some things that look wrong on the graph.

@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- The bundled `examples/prism-post.tmc` now matches the seven routes in the TMC++ source.
 - `check` and `preview` reject malformed slider values and non-finite ratios before opening a browser. Previews also check frame counts, ranges and image dimensions.
 - **From graph** preserves edits to one-sided slider bounds and curve domains, including explicit palette colours. Moving or inserting rows inside a loop or macro keeps the new order and gives a warning.
 - `tmcpp describe` and both editors now recognise components with nested defaults, including `Controller` and `NestedList`. Selective imports expose only the requested names, and named arguments point to the right parameters.

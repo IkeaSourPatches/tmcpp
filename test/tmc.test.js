@@ -1,7 +1,7 @@
 // End-to-end: everything we emit must parse with DesModder's real Text Mode parser.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { buildConfig, textToRaw } from "../src/tmc-core.js";
 import { compile } from "../src/compile.js";
 
@@ -12,9 +12,15 @@ const parse = (tmc) => textToRaw(cfg, tmc)[0].diagnostics.map((d) => d.message);
 const exampleLibs = Object.fromEntries(readdirSync("examples/lib").map((f) => [`examples/lib/${f}`, readFileSync(`examples/lib/${f}`, "utf8")]));
 for (const f of readdirSync("examples").filter((f) => f.endsWith(".tmcpp"))) {
   test(`examples/${f} parses in TMC`, () => {
-    const r = compile(readFileSync(`examples/${f}`, "utf8"), { libraries: exampleLibs, from: `examples/${f}` });
+    const source = readFileSync(`examples/${f}`, "utf8").replace(/\r\n/g, "\n");
+    const r = compile(source, { libraries: exampleLibs, from: `examples/${f}` });
     assert.deepEqual(r.errors, []);
     assert.deepEqual(parse(r.tmc), []);
+    const exported = `examples/${f.replace(/\.tmcpp$/, ".tmc")}`;
+    if (existsSync(exported)) {
+      assert.equal(readFileSync(exported, "utf8").replace(/\r\n/g, "\n").trimEnd(), r.tmc.trimEnd(),
+        `${exported} is stale. Regenerate it with node src/cli.js examples/${f} > ${exported}`);
+    }
   });
 }
 
@@ -39,8 +45,8 @@ image "pic" @{ width: 5, height: 5, center: (0, 0) }
 });
 
 test("tmcpp new writes the hello world; a missing file is a plain message, not a stack trace", async () => {
-  const { execFileSync, spawnSync } = await import("node:child_process");
-  const { mkdtempSync, readFileSync, existsSync } = await import("node:fs");
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const cli = new URL("../src/cli.js", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");

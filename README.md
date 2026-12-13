@@ -231,6 +231,8 @@ for i in [1...3] {
 
 | File | What it shows |
 | --- | --- |
+| `examples/controller.tmcpp` | Move a dot with the `std/io` controller, paint squares with A and clear them with B. |
+| `examples/typewriter.tmcpp` | Type into a scrolling `TextBox` with `FullKeyboard` and click to move the cursor. |
 | `examples/night-net.tmcpp` | NIGHT NET, a playable game: drag the net to catch falling gold stars and let the red meteors drop. A ticker runs the game loop, a clickable PLAY button (`@{ onClick: start }`) resets it, and it tracks lives, score and best score |
 | `examples/glass-choir.tmcpp` | THE GLASS CHOIR (by ChatGPT): a deep-sea dive with a sonar ping, 13 lanternfish that light up as the echo passes, a glass jelly and a submarine; uses a 19-colour `color` palette, one list inequality for 24 water bands, and `segment()` for the coral (232 items) |
 | `examples/event-horizon-2.tmcpp` | EVENT HORIZON, the 0.3 version (by ChatGPT): an accretion disk as four lensed images from one component, 3,200 orbiting plasma tracers split front and back with `filter`, streaks from a macro, and glow from `for` loops. Slow to render (about a second per frame) |

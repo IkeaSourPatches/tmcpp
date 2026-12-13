@@ -1,11 +1,11 @@
-settings @{ viewport: @{ xmin: -2, xmax: 7, ymin: -2.4, ymax: 5.9 }, showGrid: false, showXAxis: false, showYAxis: false, randomSeed: "544d432b2b010e7e3436c6722a6beb80" };
+settings @{ viewport: @{ xmin: -2, xmax: 7, ymin: -2.4, ymax: 5.9 }, showGrid: false, showXAxis: false, showYAxis: false, randomSeed: "544d432b2b0101447cdd43dddb769097" };
 
 L = 1;
 g = 0;
-s_tartRow = [2,0,1][L];
-s_lotX = [5,6,4][L];
-s_lotY = [4,1,4][L];
-p_ar = L + 1;
+s_tartRow = [2,0,1,1,1,0,0][L];
+s_lotX = [5,6,4,3,6,3,1][L];
+s_lotY = [4,1,4,4,2,4,4][L];
+p_ar = {L=7: 12, L+1};
 e_ditable = {g=0: 1, g=2: 1, 0};
 X = [-1];
 Y = [2];
@@ -27,81 +27,137 @@ polygon((-0.52,-0.52),(5.52,-0.52),(5.52,3.52),(-0.52,3.52)) @{ color: "#1e3443"
 } @{ collapsed: true };
 folder "amber" {
 t_urnsamber = 0;
-s_lopeamber = 1-2*mod(0+t_urnsamber,2);
-b_endamber = {abs(a-5)+abs(b-3)=0: s_lopeamber, 0};
-f_lipamber = {e_ditable=1: (t_urnsamber -> t_urnsamber+1,g -> 0)};
-polygon((5-0.36,3-0.36),(5+0.36,3-0.36),(5+0.36,3+0.36),(5-0.36,3+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipamber };
-(1 - t) * ((5-0.26,3-0.26*s_lopeamber)) + t * ((5+0.26,3+0.26*s_lopeamber)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipamber };
+s_lopeamber = 1-2*mod(([0,0,0,1,1,1,0][L])+t_urnsamber,2);
+b_endamber = {abs(a-([5,5,5,1,2,4,2][L]))+abs(b-([3,3,3,0,0,0,3][L]))=0: s_lopeamber, 0};
+f_lipamber = {e_ditable=1: (t_urnsamber -> t_urnsamber+1, g -> 0)};
+polygon((([5,5,5,1,2,4,2][L])-0.36,([3,3,3,0,0,0,3][L])-0.36),(([5,5,5,1,2,4,2][L])+0.36,([3,3,3,0,0,0,3][L])-0.36),(([5,5,5,1,2,4,2][L])+0.36,([3,3,3,0,0,0,3][L])+0.36),(([5,5,5,1,2,4,2][L])-0.36,([3,3,3,0,0,0,3][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipamber };
+(1 - t) * ((([5,5,5,1,2,4,2][L])-0.26,([3,3,3,0,0,0,3][L])-0.26*s_lopeamber)) + t * ((([5,5,5,1,2,4,2][L])+0.26,([3,3,3,0,0,0,3][L])+0.26*s_lopeamber)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipamber };
 };
 folder "birch" {
 t_urnsbirch = 0;
-s_lopebirch = 1-2*mod(([0,1,0][L])+t_urnsbirch,2);
-b_endbirch = {abs(a-0)+abs(b-3)=0: s_lopebirch, 0};
-f_lipbirch = {e_ditable=1: (t_urnsbirch -> t_urnsbirch+1,g -> 0)};
-polygon((0-0.36,3-0.36),(0+0.36,3-0.36),(0+0.36,3+0.36),(0-0.36,3+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipbirch };
-(1 - t) * ((0-0.26,3-0.26*s_lopebirch)) + t * ((0+0.26,3+0.26*s_lopebirch)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipbirch };
+s_lopebirch = 1-2*mod(([0,1,0,1,1,0,1][L])+t_urnsbirch,2);
+b_endbirch = {abs(a-([0,0,0,3,3,1,0][L]))+abs(b-([3,3,3,2,1,0,2][L]))=0: s_lopebirch, 0};
+f_lipbirch = {e_ditable=1: (t_urnsbirch -> t_urnsbirch+1, g -> 0)};
+polygon((([0,0,0,3,3,1,0][L])-0.36,([3,3,3,2,1,0,2][L])-0.36),(([0,0,0,3,3,1,0][L])+0.36,([3,3,3,2,1,0,2][L])-0.36),(([0,0,0,3,3,1,0][L])+0.36,([3,3,3,2,1,0,2][L])+0.36),(([0,0,0,3,3,1,0][L])-0.36,([3,3,3,2,1,0,2][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipbirch };
+(1 - t) * ((([0,0,0,3,3,1,0][L])-0.26,([3,3,3,2,1,0,2][L])-0.26*s_lopebirch)) + t * ((([0,0,0,3,3,1,0][L])+0.26,([3,3,3,2,1,0,2][L])+0.26*s_lopebirch)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipbirch };
 };
 folder "clover" {
 t_urnsclover = 0;
-s_lopeclover = 1-2*mod(([0,1,0][L])+t_urnsclover,2);
-b_endclover = {abs(a-4)+abs(b-1)=0: s_lopeclover, 0};
-f_lipclover = {e_ditable=1: (t_urnsclover -> t_urnsclover+1,g -> 0)};
-polygon((4-0.36,1-0.36),(4+0.36,1-0.36),(4+0.36,1+0.36),(4-0.36,1+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipclover };
-(1 - t) * ((4-0.26,1-0.26*s_lopeclover)) + t * ((4+0.26,1+0.26*s_lopeclover)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipclover };
+s_lopeclover = 1-2*mod(([0,1,0,0,0,0,0][L])+t_urnsclover,2);
+b_endclover = {abs(a-([4,4,4,2,2,1,4][L]))+abs(b-([1,1,1,3,1,2,1][L]))=0: s_lopeclover, 0};
+f_lipclover = {e_ditable=1: (t_urnsclover -> t_urnsclover+1, g -> 0)};
+polygon((([4,4,4,2,2,1,4][L])-0.36,([1,1,1,3,1,2,1][L])-0.36),(([4,4,4,2,2,1,4][L])+0.36,([1,1,1,3,1,2,1][L])-0.36),(([4,4,4,2,2,1,4][L])+0.36,([1,1,1,3,1,2,1][L])+0.36),(([4,4,4,2,2,1,4][L])-0.36,([1,1,1,3,1,2,1][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipclover };
+(1 - t) * ((([4,4,4,2,2,1,4][L])-0.26,([1,1,1,3,1,2,1][L])-0.26*s_lopeclover)) + t * ((([4,4,4,2,2,1,4][L])+0.26,([1,1,1,3,1,2,1][L])+0.26*s_lopeclover)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipclover };
 };
 folder "delta" {
 t_urnsdelta = 0;
-s_lopedelta = 1-2*mod(([0,1,0][L])+t_urnsdelta,2);
-b_enddelta = {abs(a-0)+abs(b-0)=0: s_lopedelta, 0};
-f_lipdelta = {e_ditable=1: (t_urnsdelta -> t_urnsdelta+1,g -> 0)};
-polygon((0-0.36,0-0.36),(0+0.36,0-0.36),(0+0.36,0+0.36),(0-0.36,0+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipdelta };
-(1 - t) * ((0-0.26,0-0.26*s_lopedelta)) + t * ((0+0.26,0+0.26*s_lopedelta)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipdelta };
+s_lopedelta = 1-2*mod(([0,1,0,0,1,0,0][L])+t_urnsdelta,2);
+b_enddelta = {abs(a-([0,0,0,3,1,5,5][L]))+abs(b-([0,0,0,1,2,0,3][L]))=0: s_lopedelta, 0};
+f_lipdelta = {e_ditable=1: (t_urnsdelta -> t_urnsdelta+1, g -> 0)};
+polygon((([0,0,0,3,1,5,5][L])-0.36,([0,0,0,1,2,0,3][L])-0.36),(([0,0,0,3,1,5,5][L])+0.36,([0,0,0,1,2,0,3][L])-0.36),(([0,0,0,3,1,5,5][L])+0.36,([0,0,0,1,2,0,3][L])+0.36),(([0,0,0,3,1,5,5][L])-0.36,([0,0,0,1,2,0,3][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipdelta };
+(1 - t) * ((([0,0,0,3,1,5,5][L])-0.26,([0,0,0,1,2,0,3][L])-0.26*s_lopedelta)) + t * ((([0,0,0,3,1,5,5][L])+0.26,([0,0,0,1,2,0,3][L])+0.26*s_lopedelta)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipdelta };
 };
 folder "ember" {
 t_urnsember = 0;
-s_lopeember = 1-2*mod(([0,0,1][L])+t_urnsember,2);
-b_endember = {abs(a-3)+abs(b-1)=0: s_lopeember, 0};
-f_lipember = {e_ditable=1: (t_urnsember -> t_urnsember+1,g -> 0)};
-polygon((3-0.36,1-0.36),(3+0.36,1-0.36),(3+0.36,1+0.36),(3-0.36,1+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipember };
-(1 - t) * ((3-0.26,1-0.26*s_lopeember)) + t * ((3+0.26,1+0.26*s_lopeember)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipember };
+s_lopeember = 1-2*mod(([0,0,1,0,0,0,0][L])+t_urnsember,2);
+b_endember = {abs(a-([3,3,3,0,1,4,3][L]))+abs(b-([1,1,1,1,0,3,1][L]))=0: s_lopeember, 0};
+f_lipember = {e_ditable=1: (t_urnsember -> t_urnsember+1, g -> 0)};
+polygon((([3,3,3,0,1,4,3][L])-0.36,([1,1,1,1,0,3,1][L])-0.36),(([3,3,3,0,1,4,3][L])+0.36,([1,1,1,1,0,3,1][L])-0.36),(([3,3,3,0,1,4,3][L])+0.36,([1,1,1,1,0,3,1][L])+0.36),(([3,3,3,0,1,4,3][L])-0.36,([1,1,1,1,0,3,1][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipember };
+(1 - t) * ((([3,3,3,0,1,4,3][L])-0.26,([1,1,1,1,0,3,1][L])-0.26*s_lopeember)) + t * ((([3,3,3,0,1,4,3][L])+0.26,([1,1,1,1,0,3,1][L])+0.26*s_lopeember)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipember };
 };
 folder "frost" {
 t_urnsfrost = 0;
-s_lopefrost = 1-2*mod(([0,0,1][L])+t_urnsfrost,2);
-b_endfrost = {abs(a-3)+abs(b-2)=0: s_lopefrost, 0};
-f_lipfrost = {e_ditable=1: (t_urnsfrost -> t_urnsfrost+1,g -> 0)};
-polygon((3-0.36,2-0.36),(3+0.36,2-0.36),(3+0.36,2+0.36),(3-0.36,2+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipfrost };
-(1 - t) * ((3-0.26,2-0.26*s_lopefrost)) + t * ((3+0.26,2+0.26*s_lopefrost)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipfrost };
+s_lopefrost = 1-2*mod(([0,0,1,1,1,1,0][L])+t_urnsfrost,2);
+b_endfrost = {abs(a-([3,3,3,1,1,0,3][L]))+abs(b-([2,2,2,2,3,0,0][L]))=0: s_lopefrost, 0};
+f_lipfrost = {e_ditable=1: (t_urnsfrost -> t_urnsfrost+1, g -> 0)};
+polygon((([3,3,3,1,1,0,3][L])-0.36,([2,2,2,2,3,0,0][L])-0.36),(([3,3,3,1,1,0,3][L])+0.36,([2,2,2,2,3,0,0][L])-0.36),(([3,3,3,1,1,0,3][L])+0.36,([2,2,2,2,3,0,0][L])+0.36),(([3,3,3,1,1,0,3][L])-0.36,([2,2,2,2,3,0,0][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipfrost };
+(1 - t) * ((([3,3,3,1,1,0,3][L])-0.26,([2,2,2,2,3,0,0][L])-0.26*s_lopefrost)) + t * ((([3,3,3,1,1,0,3][L])+0.26,([2,2,2,2,3,0,0][L])+0.26*s_lopefrost)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipfrost };
 };
 folder "grove" {
 t_urnsgrove = 0;
-s_lopegrove = 1-2*mod(([0,0,1][L])+t_urnsgrove,2);
-b_endgrove = {abs(a-4)+abs(b-3)=0: s_lopegrove, 0};
-f_lipgrove = {e_ditable=1: (t_urnsgrove -> t_urnsgrove+1,g -> 0)};
-polygon((4-0.36,3-0.36),(4+0.36,3-0.36),(4+0.36,3+0.36),(4-0.36,3+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipgrove };
-(1 - t) * ((4-0.26,3-0.26*s_lopegrove)) + t * ((4+0.26,3+0.26*s_lopegrove)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipgrove };
+s_lopegrove = 1-2*mod(([0,0,1,0,1,1,1][L])+t_urnsgrove,2);
+b_endgrove = {abs(a-([4,4,4,0,3,0,3][L]))+abs(b-([3,3,3,0,2,2,2][L]))=0: s_lopegrove, 0};
+f_lipgrove = {e_ditable=1: (t_urnsgrove -> t_urnsgrove+1, g -> 0)};
+polygon((([4,4,4,0,3,0,3][L])-0.36,([3,3,3,0,2,2,2][L])-0.36),(([4,4,4,0,3,0,3][L])+0.36,([3,3,3,0,2,2,2][L])-0.36),(([4,4,4,0,3,0,3][L])+0.36,([3,3,3,0,2,2,2][L])+0.36),(([4,4,4,0,3,0,3][L])-0.36,([3,3,3,0,2,2,2][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipgrove };
+(1 - t) * ((([4,4,4,0,3,0,3][L])-0.26,([3,3,3,0,2,2,2][L])-0.26*s_lopegrove)) + t * ((([4,4,4,0,3,0,3][L])+0.26,([3,3,3,0,2,2,2][L])+0.26*s_lopegrove)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipgrove };
 };
 folder "hazel" {
 t_urnshazel = 0;
-s_lopehazel = 1-2*mod(([0,0,1][L])+t_urnshazel,2);
-b_endhazel = {abs(a-5)+abs(b-2)=0: s_lopehazel, 0};
-f_liphazel = {e_ditable=1: (t_urnshazel -> t_urnshazel+1,g -> 0)};
-polygon((5-0.36,2-0.36),(5+0.36,2-0.36),(5+0.36,2+0.36),(5-0.36,2+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_liphazel };
-(1 - t) * ((5-0.26,2-0.26*s_lopehazel)) + t * ((5+0.26,2+0.26*s_lopehazel)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_liphazel };
+s_lopehazel = 1-2*mod(([0,0,1,0,0,0,1][L])+t_urnshazel,2);
+b_endhazel = {abs(a-([5,5,5,2,2,3,5][L]))+abs(b-([2,2,2,0,2,3,1][L]))=0: s_lopehazel, 0};
+f_liphazel = {e_ditable=1: (t_urnshazel -> t_urnshazel+1, g -> 0)};
+polygon((([5,5,5,2,2,3,5][L])-0.36,([2,2,2,0,2,3,1][L])-0.36),(([5,5,5,2,2,3,5][L])+0.36,([2,2,2,0,2,3,1][L])-0.36),(([5,5,5,2,2,3,5][L])+0.36,([2,2,2,0,2,3,1][L])+0.36),(([5,5,5,2,2,3,5][L])-0.36,([2,2,2,0,2,3,1][L])+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_liphazel };
+(1 - t) * ((([5,5,5,2,2,3,5][L])-0.26,([2,2,2,0,2,3,1][L])-0.26*s_lopehazel)) + t * ((([5,5,5,2,2,3,5][L])+0.26,([2,2,2,0,2,3,1][L])+0.26*s_lopehazel)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_liphazel };
+};
+folder "iris" {
+t_urnsiris = 0;
+s_lopeiris = 1-2*mod(1+t_urnsiris,2);
+b_endiris = {abs(a-({L=7: 0, -20}))+abs(b-1)=0: s_lopeiris, 0};
+f_lipiris = {e_ditable=1: (t_urnsiris -> t_urnsiris+1, g -> 0)};
+polygon((({L=7: 0, -20})-0.36,1-0.36),(({L=7: 0, -20})+0.36,1-0.36),(({L=7: 0, -20})+0.36,1+0.36),(({L=7: 0, -20})-0.36,1+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipiris };
+(1 - t) * ((({L=7: 0, -20})-0.26,1-0.26*s_lopeiris)) + t * ((({L=7: 0, -20})+0.26,1+0.26*s_lopeiris)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipiris };
+};
+folder "jade" {
+t_urnsjade = 0;
+s_lopejade = 1-2*mod(0+t_urnsjade,2);
+b_endjade = {abs(a-({L=7: 1, -20}))+abs(b-3)=0: s_lopejade, 0};
+f_lipjade = {e_ditable=1: (t_urnsjade -> t_urnsjade+1, g -> 0)};
+polygon((({L=7: 1, -20})-0.36,3-0.36),(({L=7: 1, -20})+0.36,3-0.36),(({L=7: 1, -20})+0.36,3+0.36),(({L=7: 1, -20})-0.36,3+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipjade };
+(1 - t) * ((({L=7: 1, -20})-0.26,3-0.26*s_lopejade)) + t * ((({L=7: 1, -20})+0.26,3+0.26*s_lopejade)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipjade };
+};
+folder "kelp" {
+t_urnskelp = 0;
+s_lopekelp = 1-2*mod(0+t_urnskelp,2);
+b_endkelp = {abs(a-({L=7: 2, -20}))+abs(b-1)=0: s_lopekelp, 0};
+f_lipkelp = {e_ditable=1: (t_urnskelp -> t_urnskelp+1, g -> 0)};
+polygon((({L=7: 2, -20})-0.36,1-0.36),(({L=7: 2, -20})+0.36,1-0.36),(({L=7: 2, -20})+0.36,1+0.36),(({L=7: 2, -20})-0.36,1+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipkelp };
+(1 - t) * ((({L=7: 2, -20})-0.26,1-0.26*s_lopekelp)) + t * ((({L=7: 2, -20})+0.26,1+0.26*s_lopekelp)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipkelp };
+};
+folder "larch" {
+t_urnslarch = 0;
+s_lopelarch = 1-2*mod(1+t_urnslarch,2);
+b_endlarch = {abs(a-({L=7: 3, -20}))+abs(b-3)=0: s_lopelarch, 0};
+f_liplarch = {e_ditable=1: (t_urnslarch -> t_urnslarch+1, g -> 0)};
+polygon((({L=7: 3, -20})-0.36,3-0.36),(({L=7: 3, -20})+0.36,3-0.36),(({L=7: 3, -20})+0.36,3+0.36),(({L=7: 3, -20})-0.36,3+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_liplarch };
+(1 - t) * ((({L=7: 3, -20})-0.26,3-0.26*s_lopelarch)) + t * ((({L=7: 3, -20})+0.26,3+0.26*s_lopelarch)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_liplarch };
+};
+folder "mint" {
+t_urnsmint = 0;
+s_lopemint = 1-2*mod(0+t_urnsmint,2);
+b_endmint = {abs(a-({L=7: 1, -20}))+abs(b-0)=0: s_lopemint, 0};
+f_lipmint = {e_ditable=1: (t_urnsmint -> t_urnsmint+1, g -> 0)};
+polygon((({L=7: 1, -20})-0.36,0-0.36),(({L=7: 1, -20})+0.36,0-0.36),(({L=7: 1, -20})+0.36,0+0.36),(({L=7: 1, -20})-0.36,0+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipmint };
+(1 - t) * ((({L=7: 1, -20})-0.26,0-0.26*s_lopemint)) + t * ((({L=7: 1, -20})+0.26,0+0.26*s_lopemint)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipmint };
+};
+folder "nutmeg" {
+t_urnsnutmeg = 0;
+s_lopenutmeg = 1-2*mod(0+t_urnsnutmeg,2);
+b_endnutmeg = {abs(a-({L=7: 1, -20}))+abs(b-1)=0: s_lopenutmeg, 0};
+f_lipnutmeg = {e_ditable=1: (t_urnsnutmeg -> t_urnsnutmeg+1, g -> 0)};
+polygon((({L=7: 1, -20})-0.36,1-0.36),(({L=7: 1, -20})+0.36,1-0.36),(({L=7: 1, -20})+0.36,1+0.36),(({L=7: 1, -20})-0.36,1+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipnutmeg };
+(1 - t) * ((({L=7: 1, -20})-0.26,1-0.26*s_lopenutmeg)) + t * ((({L=7: 1, -20})+0.26,1+0.26*s_lopenutmeg)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipnutmeg };
+};
+folder "olive" {
+t_urnsolive = 0;
+s_lopeolive = 1-2*mod(1+t_urnsolive,2);
+b_endolive = {abs(a-({L=7: 4, -20}))+abs(b-0)=0: s_lopeolive, 0};
+f_lipolive = {e_ditable=1: (t_urnsolive -> t_urnsolive+1, g -> 0)};
+polygon((({L=7: 4, -20})-0.36,0-0.36),(({L=7: 4, -20})+0.36,0-0.36),(({L=7: 4, -20})+0.36,0+0.36),(({L=7: 4, -20})-0.36,0+0.36)) @{ color: "#715846", fill: 1, lines: @{ width: 1 }, onClick: f_lipolive };
+(1 - t) * ((({L=7: 4, -20})-0.26,0-0.26*s_lopeolive)) + t * ((({L=7: 4, -20})+0.26,0+0.26*s_lopeolive)) @{ color: "#ffe2ad", lines: @{ width: 4 }, onClick: f_lipolive };
 };
 folder "first" {
-l_itfirst = {min((X-([1,0,1][L]))^2+(Y-([2,2,1][L]))^2)=0: 1, 0};
-polygon((([1,0,1][L])-0.22,([2,2,1][L])),(([1,0,1][L]),([2,2,1][L])+0.29),(([1,0,1][L])+0.22,([2,2,1][L])),(([1,0,1][L]),([2,2,1][L])-0.29)) @{ color: "#ffb85c", fill: 0.18, lines: @{ width: 3 } };
-({g>0: {l_itfirst=1: ([1,0,1][L])}},([2,2,1][L])) @{ color: "#ffb85c", points: @{ size: 12 } };
+l_itfirst = {min((X-([1,0,1,2,1,2,1][L]))^2+(Y-([2,2,1,2,1,0,2][L]))^2)=0: 1, 0};
+polygon((([1,0,1,2,1,2,1][L])-0.22,([2,2,1,2,1,0,2][L])),(([1,0,1,2,1,2,1][L]),([2,2,1,2,1,0,2][L])+0.29),(([1,0,1,2,1,2,1][L])+0.22,([2,2,1,2,1,0,2][L])),(([1,0,1,2,1,2,1][L]),([2,2,1,2,1,0,2][L])-0.29)) @{ color: "#ffb85c", fill: 0.18, lines: @{ width: 3 } };
+({g>0: {l_itfirst=1: ([1,0,1,2,1,2,1][L])}},([2,2,1,2,1,0,2][L])) @{ color: "#ffb85c", points: @{ size: 12 } };
 };
 folder "second" {
-l_itsecond = {min((X-4)^2+(Y-2)^2)=0: 1, 0};
-polygon((4-0.22,2),(4,2+0.29),(4+0.22,2),(4,2-0.29)) @{ color: "#ffb85c", fill: 0.18, lines: @{ width: 3 } };
-({g>0: {l_itsecond=1: 4}},2) @{ color: "#ffb85c", points: @{ size: 12 } };
+l_itsecond = {min((X-([4,4,4,3,5,4,4][L]))^2+(Y-([2,2,2,3,2,2,3][L]))^2)=0: 1, 0};
+polygon((([4,4,4,3,5,4,4][L])-0.22,([2,2,2,3,2,2,3][L])),(([4,4,4,3,5,4,4][L]),([2,2,2,3,2,2,3][L])+0.29),(([4,4,4,3,5,4,4][L])+0.22,([2,2,2,3,2,2,3][L])),(([4,4,4,3,5,4,4][L]),([2,2,2,3,2,2,3][L])-0.29)) @{ color: "#ffb85c", fill: 0.18, lines: @{ width: 3 } };
+({g>0: {l_itsecond=1: ([4,4,4,3,5,4,4][L])}},([2,2,2,3,2,2,3][L])) @{ color: "#ffb85c", points: @{ size: 12 } };
 };
 folder "Dispatch" {
-b_end = b_endamber+b_endbirch+b_endclover+b_enddelta+b_endember+b_endfrost+b_endgrove+b_endhazel;
-m_oves = t_urnsamber+t_urnsbirch+t_urnsclover+t_urnsdelta+t_urnsember+t_urnsfrost+t_urnsgrove+t_urnshazel;
+b_end = b_endamber+b_endbirch+b_endclover+b_enddelta+b_endember+b_endfrost+b_endgrove+b_endhazel+b_endiris+b_endjade+b_endkelp+b_endlarch+b_endmint+b_endnutmeg+b_endolive;
+m_oves = t_urnsamber+t_urnsbirch+t_urnsclover+t_urnsdelta+t_urnsember+t_urnsfrost+t_urnsgrove+t_urnshazel+t_urnsiris+t_urnsjade+t_urnskelp+t_urnslarch+t_urnsmint+t_urnsnutmeg+t_urnsolive;
 d_x = {b_end=0: u, b_end*v};
 d_y = {b_end=0: v, b_end*u};
 n_x = a+d_x;
@@ -111,7 +167,7 @@ s_tamps = l_itfirst+l_itsecond;
 a_rrived = {abs(n_x-s_lotX)+abs(n_y-s_lotY)=0: {s_tamps=2: 1, 0}, 0};
 s_tep = {g=1: (X -> join(X,[n_x]), Y -> join(Y,[n_y]), u -> d_x, v -> d_y, g -> {a_rrived=1: 3, o_utside=1: 2, 1})};
 l_aunch = (X -> [-1], Y -> [s_tartRow], u -> 1, v -> 0, g -> 1);
-c_learBoard = (t_urnsamber -> 0, t_urnsbirch -> 0, t_urnsclover -> 0, t_urnsdelta -> 0, t_urnsember -> 0, t_urnsfrost -> 0, t_urnsgrove -> 0, t_urnshazel -> 0, g -> 0);
+c_learBoard = (t_urnsamber -> 0, t_urnsbirch -> 0, t_urnsclover -> 0, t_urnsdelta -> 0, t_urnsember -> 0, t_urnsfrost -> 0, t_urnsgrove -> 0, t_urnshazel -> 0, t_urnsiris -> 0, t_urnsjade -> 0, t_urnskelp -> 0, t_urnslarch -> 0, t_urnsmint -> 0, t_urnsnutmeg -> 0, t_urnsolive -> 0, g -> 0);
 } @{ collapsed: true };
 ticker s_tep @{ playing: true, minStep: 150 };
 folder "Flight recorder" {
@@ -121,17 +177,18 @@ folder "Flight recorder" {
 folder "Counter" {
 (2.5,5.42) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "PRISM POST", orientation: "center", size: 1.8 } };
 (2.5,4.91) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Rotate mirrors. Stamp both diamonds. Deliver to the cyan ring.", orientation: "center" } };
-(2.5,4.5) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "ROUTE ${L}/3     ┬╖     TURNS ${m_{oves}}     ┬╖     PAR ${p_{ar}}", orientation: "center" } };
-({g=0: 2.5},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Ready for dispatch", orientation: "center" } };
-({g=1: 2.5},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "In transitΓÇª", orientation: "center" } };
-({g=2: 2.5},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Returned ┬╖ ${s_{tamps}}/2 stamps. Adjust a mirror and retry.", orientation: "center" } };
-({g=3: {L<3: 2.5}},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Delivered. Next route unlocked.", orientation: "center" } };
-({g=3: {L=3: 2.5}},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "All three routes delivered!", orientation: "center" } };
-B = {g=3: (c_learBoard,L -> mod(L,3)+1), g=0: l_aunch, g=2: l_aunch};
+(2.5,4.5) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "ROUTE ${L}/7     ·     TURNS ${m_{oves}}     ·     PAR ${p_{ar}}", orientation: "center" } };
+({g=0: {L<7: 2.5}},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Ready for dispatch", orientation: "center" } };
+({g=0: {L=7: 2.5}},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Dead Letter Office", orientation: "center" } };
+({g=1: 2.5},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "In transit…", orientation: "center" } };
+({g=2: 2.5},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Returned · ${s_{tamps}}/2 stamps. Adjust a mirror and retry.", orientation: "center" } };
+({g=3: {L<7: 2.5}},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Delivered. Next route unlocked.", orientation: "center" } };
+({g=3: {L=7: 2.5}},-0.94) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "Dead Letter Office cleared. All seven delivered!", orientation: "center" } };
+B = {g=3: (c_learBoard, L -> mod(L,7)+1), g=0: l_aunch, g=2: l_aunch};
 polygon((-0.3,-1.93),(2.95,-1.93),(2.95,-1.27),(-0.3,-1.27)) @{ color: "#255262", fill: 1, lines: @{ width: 1 }, onClick: B };
 ({g<3: 1.325},-1.6) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "DISPATCH", orientation: "center" }, onClick: B };
-({g=3: {L<3: 1.325}},-1.6) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "NEXT ROUTE", orientation: "center" }, onClick: B };
-({g=3: {L=3: 1.325}},-1.6) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "PLAY AGAIN", orientation: "center" }, onClick: B };
+({g=3: {L<7: 1.325}},-1.6) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "NEXT ROUTE", orientation: "center" }, onClick: B };
+({g=3: {L=7: 1.325}},-1.6) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "PLAY AGAIN", orientation: "center" }, onClick: B };
 C = c_learBoard;
 polygon((3.15,-1.93),(5.3,-1.93),(5.3,-1.27),(3.15,-1.27)) @{ color: "#255262", fill: 1, lines: @{ width: 1 }, onClick: C };
 (4.225,-1.6) @{ color: "#e4f1ef", points: @{ opacity: 0 }, label: @{ outline: false, text: "RESET", orientation: "center" }, onClick: C };
