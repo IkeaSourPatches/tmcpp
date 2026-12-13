@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- A live patch to one expression keeps manual edits to math and loop rows elsewhere in the graph when you use **From graph**.
 - The browser extension packer handles spaces and non-ASCII checkout paths. The ZIP contains only the manifest, scripts and icons declared for this build.
 - The bundled `examples/prism-post.tmc` now matches the seven routes in the TMC++ source.
 - `check` and `preview` reject malformed slider values and non-finite ratios before opening a browser. Previews also check frame counts, ranges and image dimensions.

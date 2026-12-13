@@ -460,3 +460,22 @@ test("a live patch on another row cannot hide restyling behind a refreshed metad
   assert.equal(line.lineOpacity, list[2].lineOpacity);
   assert.match(source, /^y = x \+ 2$/m);
 });
+
+test("a live patch only refreshes the math and block hashes it replaced", () => {
+  const src = "a = 2 [0 : 10]\nfor i in [1...3] {\n  y = x + i\n}\ny = 2x";
+  const { state } = graph(src);
+  const list = state.expressions.list;
+  list[1].latex = "a=7"; // dragged before a change to the slider bounds
+  list[2].latex = "y=x+9"; // manually edited part of the loop
+  const next = src.replace("0 : 10", "0 : 12").replace("y = 2x", "y = 3x");
+  const after = graph(next).state.expressions.list;
+  list[1].slider = after[1].slider;
+  list[5].latex = after[5].latex;
+  const updates = [{ id: "t1", sliderBounds: { max: "12" } }, { id: "t5", latex: list[5].latex }];
+  list[0] = metaItem(buildMeta(compile(next), list, null, updates));
+  const { source, warnings } = rebuild(state);
+  assert.match(source, /^a = 7  \[0 : 12\]$/m);
+  assert.match(source, /^y = x \+ 9$/m);
+  assert.match(source, /^y = 3x$/m);
+  assert.match(warnings.join(" "), /for loop/);
+});

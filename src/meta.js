@@ -93,7 +93,11 @@ export function itemHash(e) {
  * Build the metadata object from a compile result and the state as Desmos holds it
  * (read back with Calc.getState() after setState, so hashes match what M4 will see).
  */
-export function buildMeta(compiled, list, ticker = null) {
+export function buildMeta(compiled, list, ticker = null, updates = null) {
+  // After a patch, Desmos can hold manual changes on other rows. Keep the last
+  // compiler hashes there. Re-hashing those changes would mark them as original.
+  const previous = updates && readMeta(list)?.meta;
+  const patches = previous && new Map(updates.map((p) => [p.id, p]));
   const byId = new Map();
   for (const e of list) {
     byId.set(e.id, e);
@@ -103,6 +107,7 @@ export function buildMeta(compiled, list, ticker = null) {
   const visit = (it, id) => {
     const e = byId.get(id);
     if (!e) return;
+    const old = previous?.exprs?.[id], patch = patches?.get(id);
     const entry = {};
     // Tail and classes as written; the compiled ones (internal class names after an import) for checking.
     const tags = it.writtenTags ?? it.tags;
@@ -115,12 +120,12 @@ export function buildMeta(compiled, list, ticker = null) {
     if (it.math !== undefined && typeof e.latex === "string") {
       entry.m = it.written ?? it.math;   // the math exactly as written
       if (it.written !== undefined) entry.mc = it.math; // ...and as compiled, for checking styles
-      entry.lh = fnv1a(e.latex);  // ...valid while Desmos's LaTeX still hashes to this
+      entry.lh = old?.lh && patch?.latex === undefined ? old.lh : fnv1a(e.latex);  // ...valid while Desmos's LaTeX still hashes to this
     }
     entry.sh = styleHash(e);
     if (it.block) {
       entry.b = it.block;        // the source block it came from (instance, if block, library)
-      entry.ih = itemHash(e);    // ...given back as written while every item of it still hashes the same
+      entry.ih = old?.ih && !patch ? old.ih : itemHash(e);    // ...given back as written while every item of it still hashes the same
     }
     exprs[id] = entry;
   };
@@ -149,7 +154,7 @@ export function buildMeta(compiled, list, ticker = null) {
   if (Object.keys(colors).length) meta.colors = colors;
   if (compiled.settingsSource?.length) meta.settings = compiled.settingsSource;
   if (compiled.tickerSource && ticker?.handlerLatex) {
-    meta.ticker = { src: compiled.tickerSource, lh: fnv1a(`${ticker.handlerLatex}|${ticker.minStepLatex ?? ""}`) };
+    meta.ticker = { src: compiled.tickerSource, lh: previous?.ticker?.lh ?? fnv1a(`${ticker.handlerLatex}|${ticker.minStepLatex ?? ""}`) };
   }
   return meta;
 }

@@ -260,12 +260,11 @@ function mount(Calc, Desmos) {
   }
 
   /** After loading: hash what Desmos actually holds (it drops defaults), fill in the note, report. */
-  function finish({ r, state, pairs, notes }, message) {
+  function finish({ r, state, pairs, notes }, message, updates = null) {
     let saved = "";
     if (pairs) {
       const loaded = Calc.getState().expressions;
-      const list = loaded.list.filter((e) => e.id !== META_ID);
-      const text = metaText(buildMeta(r, list, loaded.ticker));
+      const text = metaText(buildMeta(r, loaded.list, loaded.ticker, updates));
       Calc.setExpression({ id: META_ID, type: "text", text });
       saved = ` Metadata note saved (${(text.length / 1024).toFixed(1)} KB).`;
     }
@@ -298,7 +297,7 @@ function mount(Calc, Desmos) {
     if (plan.kind === "patch") {
       Calc.setExpressions(plan.updates);
       lastCompiled = next;
-      finish(b, `Live: updated ${plan.updates.length} line${plan.updates.length === 1 ? "" : "s"}.`);
+      finish(b, `Live: updated ${plan.updates.length} line${plan.updates.length === 1 ? "" : "s"}.`, plan.updates);
       return;
     }
     // A reload, keeping dragged sliders and the view; not added to Desmos's undo history.
