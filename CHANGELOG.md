@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- Updating the same member on different instances in one action no longer triggers a duplicate update warning. This clears 14 warnings from `examples/prism-post.tmcpp`.
 - `codes("...")` now works inside a `click(...)` action; it was left as a string, which Desmos refused.
 
 - A component parameter's default is now read inside the component, so it can name the component's own locals and earlier parameters (`h = w`, `cursor = own`); before, it was read where the component was used.

@@ -129,7 +129,8 @@ export function lowerActions(statements, errors, warnings, findTailStart) {
         : `${item.list} -> [{${merged.get(item.list).join(", ")}, ${item.list}[${k}]} for ${k} = [1...length(${item.list})]]`);
       const seen = new Map();
       for (const item of items) {
-        const targets = new Set([...outsideStrings(item).matchAll(new RegExp(`(${NAME})\\s*->`, "g"))].map((x) => x[1]));
+        // Before component expansion, amber.turns and birch.turns are different targets.
+        const targets = new Set([...outsideStrings(item).matchAll(new RegExp(`(${NAME}(?:\\.${NAME})*)\\s*->`, "g"))].map((x) => x[1]));
         for (const t of targets) {
           if (seen.has(t)) report(`'${t}' is updated twice in one action; Desmos does every update at once, so only one of them counts`, warnings);
           seen.set(t, true);

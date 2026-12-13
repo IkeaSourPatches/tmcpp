@@ -57,3 +57,11 @@ test("an action passed as a component argument is lowered too", () => {
   assert.match(tmc, /onClick: \(n -> n \+ 1\)/);
   assert.match(tmc, /onClick: \(n -> n \+ 2\)/);
 });
+
+test("updates compare the whole component member name", () => {
+  const counters = "component Counter() {\n  turns = 0\n}\nnew Counter() as a\nnew Counter() as b\n";
+  const clear = tmcOf(counters + "clearBoth = (a.turns -> 0, b.turns -> 0)");
+  assert.deepEqual(clear.warnings, []);
+  const twice = tmcOf(counters + "clearBoth = (a.turns -> 0, a.turns -> 1)");
+  assert.match(twice.warnings[0].message, /'a\.turns' is updated twice/);
+});
