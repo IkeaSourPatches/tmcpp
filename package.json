@@ -46,6 +46,7 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test test/*.test.js",
+    "test:desmos": "npm run build:ext && node --test test/desmos.js",
     "build:ext": "node tools/build-ext.js",
     "build:std": "node tools/build-std.js",
     "build:docs": "node tools/syntax-contents.js",

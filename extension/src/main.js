@@ -148,7 +148,6 @@ function mount(Calc, Desmos) {
     }
   };
   src.value = localStorage.getItem(STORE()) ?? STARTER;
-  let lastTmc = "";
 
   const isOpen = () => panel.classList.contains("open");
   const open = (v = !isOpen(), focus = true) => {
@@ -229,7 +228,6 @@ function mount(Calc, Desmos) {
       report([...r.errors.map((e) => ({ ...e, kind: "err" })), ...notes], "");
       return null;
     }
-    lastTmc = r.tmc;
     let analysis, state;
     try {
       [analysis, state] = textToRaw(buildConfigFromGlobals(Desmos, Calc), r.tmc);
@@ -420,10 +418,14 @@ function mount(Calc, Desmos) {
     run();
   };
   panel.querySelector("#tmcpp-tmc").onclick = async () => {
-    const seed = Calc.getState().randomSeed;
-    const r = compile(src.value, { randomSeed: isWatermarkSeed(seed) ? seed : undefined });
-    await navigator.clipboard.writeText(r.tmc);
-    report([], "Compiled TMC copied to the clipboard.");
+    const b = build();
+    if (!b) return;
+    try {
+      await navigator.clipboard.writeText(b.r.tmc);
+      report(b.notes, "Compiled TMC copied to the clipboard.");
+    } catch (e) {
+      report([{ line: 1, kind: "err", message: `Couldn't copy the TMC: ${e.message}` }], "");
+    }
   };
   // Ctrl+Enter, Tab and Ctrl+/ are the editor's own keys; keep Desmos's shortcuts out of it.
   src.addEventListener("keydown", (e) => e.stopPropagation());

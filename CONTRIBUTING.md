@@ -13,12 +13,15 @@ Requires Node 22 or newer for the tests (they use Node's built-in WebSocket); th
 ```sh
 npm install
 npm test                       # compiler, parser, round-trip and std library tests
+npm run test:desmos            # optional panel smoke test in headless Chrome or Edge
 node src/cli.js check file.tmcpp # compile and validate with DesModder's own parser
 npm run build:ext              # the browser extension (extension/dist)
 npm run build:vscode           # the VS Code extension (vscode/dist)
 npm run dev                    # rebuild both extensions on every change (then reload them)
 node src/cli.js mcp            # the MCP server, for trying tools by hand
 ```
+
+`npm run test:desmos` rebuilds the browser bundle and loads it on desmos.com in a fresh headless browser. It checks the panel’s graph round trip, live edits, screenshot and clipboard output using sample expressions. It needs internet access. Pairing and clipboard writes are simulated.
 
 The README explains how to load the extension in Chrome. After rebuilding it, reload TMC++ in `chrome://extensions` and then the Desmos tab.
 
