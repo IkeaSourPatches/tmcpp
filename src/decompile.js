@@ -9,7 +9,7 @@
 
 import { buildConfig, textToRaw } from "./tmc-core.js";
 import { compile, isWatermarkSeed } from "./compile.js";
-import { readMeta, fnv1a, itemHash, styleHash, META_ID } from "./meta.js";
+import { readMeta, fnv1a, itemHash, META_ID } from "./meta.js";
 import { recoverLoops } from "./recover-loops.js";
 import { substitute } from "./components.js";
 
@@ -175,6 +175,18 @@ function sliderText(item, latexToText) {
   return play.length ? `${out} . ${play.join(" ")}`.trim() : out;
 }
 
+function domainText(item, latexToText) {
+  // A parametric's t range (0 to 360 in a degree-mode graph, say) or a polar θ range has no
+  // token: write it raw, as Text Mode reads it: domain: @{ t: @{ min, max } } (theta for polar).
+  // Desmos stores an untouched bound as "" (not missing): that means its default.
+  const polar = !item.parametricDomain && item.polarDomain;
+  const pd = item.parametricDomain ?? item.polarDomain;
+  const [d0, d1] = polar ? ["0", "12*pi"] : ["0", "1"];
+  const bound = (x, d) => (x === undefined || x === null || String(x).trim() === "" ? d : valueText(x, latexToText));
+  const lo = pd ? bound(pd.min, d0) : d0, hi = pd ? bound(pd.max, d1) : d1;
+  return lo !== d0 || hi !== d1 ? `domain: @{ ${polar ? "theta" : "t"}: @{ min: ${lo}, max: ${hi} } }` : "";
+}
+
 const q = (s) => JSON.stringify(s);
 
 /**
@@ -304,26 +316,16 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     const e = exprs[item.id];
     const { math, checkMath } = mathOf(item);
     const join = (tail) => `${indent}${math}${tail ? "  " + tail : ""}`;
-    // The note records styles as Desmos loaded them, including domains and slider bounds.
-    if (e?.tail !== undefined && e.sh === styleHash(item)) return join(e.tail);
-
-    // A parametric's t range (0 to 360 in a degree-mode graph, say) or a polar θ range has no
-    // token: write it raw, as Text Mode reads it: domain: @{ t: @{ min, max } } (theta for polar).
-    // Desmos stores an untouched bound as "" (not missing): that means its default.
-    const polar = !item.parametricDomain && item.polarDomain;
-    const pd = item.parametricDomain ?? item.polarDomain;
-    const [d0, d1] = polar ? ["0", "12 * pi"] : ["0", "1"];
-    const bound = (x, d) => (x === undefined || x === null || String(x).trim() === "" ? d : valueText(x, latexToText));
-    const lo = pd ? bound(pd.min, d0) : d0, hi = pd ? bound(pd.max, d1) : d1;
-    ctx.extraRaw = lo !== d0 || hi !== d1 ? [`domain: @{ ${polar ? "theta" : "t"}: @{ min: ${lo}, max: ${hi} } }`] : [];
+    const domain = domainText(item, latexToText);
+    ctx.extraRaw = domain ? [domain] : [];
     const actual = styleView(item);
 
     if (e?.tail !== undefined) {
-      // Old notes without a style hash need a recompiled comparison.
+      // A live patch can refresh the note after a manual edit on another row.
+      // Compare against the written tail even if the saved style hash still matches.
       const full = probe(header, `${checkMath} ${e.tc ?? e.tail}`);
-      if (!e.sh && full && sameStyle(full, actual) && sliderView(full.item.slider) === sliderView(item.slider)
-          && JSON.stringify(full.item.parametricDomain) === JSON.stringify(item.parametricDomain)
-          && JSON.stringify(full.item.polarDomain) === JSON.stringify(item.polarDomain)) return join(e.tail);
+      if (full && sameStyle(full, actual) && sliderView(full.item.slider) === sliderView(item.slider)
+          && domainText(full.item, latexToText) === domain) return join(e.tail);
       // Restyled in Desmos: keep the classes, override only what changed.
       const tags = (e.tags ?? []).map((t) => `.${t}`);
       const base = probe(header, `${checkMath} ${(e.tagsc ?? e.tags ?? []).map((t) => `.${t}`).join(" ")}`.trim());

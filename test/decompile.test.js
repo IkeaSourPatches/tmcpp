@@ -443,3 +443,20 @@ test("loop recovery skips metadata, digits in names and unsuccessful recompilati
   assert.match(compile(rebuild(invalid).source).errors[0].message, /already defined/);
   assert.deepEqual(decompile(invalid, opts), rebuild(invalid));
 });
+
+test("a live patch on another row cannot hide restyling behind a refreshed metadata hash", () => {
+  const src = "a = 2 [ : 10]\ny = x . #blue width 4\ny = x + 1";
+  const { state } = graph(src);
+  const list = state.expressions.list;
+  list[1].slider.max = "15";
+  list[2].lineWidth = "9";
+  list[3].latex = "y=x+2";
+  list[0] = metaItem(buildMeta(compile(src.replace("x + 1", "x + 2")), list.slice(1)));
+  const { source } = rebuild(state);
+  assert.match(source, /^a = 2  \[ : 15\]$/m);
+  const line = graph(source).state.expressions.list[2];
+  assert.equal(line.lineWidth, "9");
+  assert.equal(line.color, list[2].color);
+  assert.equal(line.lineOpacity, list[2].lineOpacity);
+  assert.match(source, /^y = x \+ 2$/m);
+});
