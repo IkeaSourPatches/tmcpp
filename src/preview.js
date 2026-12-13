@@ -11,11 +11,11 @@
 // --show                   open a visible browser window instead of running headless
 //
 // Uses your installed Chrome, or Edge, through playwright-core. Needs internet access to desmos.com.
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { buildConfig, textToRaw } from "./tmc-core.js";
 import { restoreGreek } from "./greek.js";
 import { compileFile } from "./load-node.js";
-import { decodeSource } from "./decode.js";
+import { readInput } from "./cli-input.js";
 import { renderFrames } from "./preview-page.js";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -143,9 +143,11 @@ export async function runPreview(argv) {
   if (!file) die("usage: tmcpp preview FILE [--at a=1 b=2] [--sweep a=0..2pi/9] [--out out.png]");
   opt.out ??= file.replace(/\.(tmcpp|tmc|txt)$/i, "") + ".preview.png";
 
+  const source = readInput(file);
+  if (source === null) process.exit(1);
   let r;
   try {
-    r = await renderPreview(decodeSource(readFileSync(file)), { path: file, ...opt });
+    r = await renderPreview(source, { path: file, ...opt });
   } catch (e) {
     if (e.compileErrors) { console.error(e.message); process.exit(1); }
     die(e.message);

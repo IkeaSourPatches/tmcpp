@@ -3,7 +3,7 @@
 // Imports resolve before compiling: ./relative files from disk, gh:user/repo/path@ref and
 // https:// URLs from the network, std/... from the bundled libraries.
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
-import { decodeSource } from "./decode.js";
+import { readInput } from "./cli-input.js";
 import { compileFile } from "./load-node.js";
 
 function version() {
@@ -48,7 +48,8 @@ async function compileCmd(path) {
     console.error("tmcpp: give a .tmcpp file, or pipe one in (tmcpp --help)");
     return 1;
   }
-  const source = decodeSource(readFileSync(path ?? 0));
+  const source = readInput(path);
+  if (source === null) return 1;
   const { tmc, errors, warnings } = await compileFile(source, path ?? "");
   const name = path ?? "<stdin>";
   for (const w of warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
@@ -59,17 +60,6 @@ async function compileCmd(path) {
 }
 
 if (cmd === "--help" || cmd === "-h" || cmd === "help") { console.log(HELP); process.exit(0); }
-
-// A file that isn't there gets a plain message instead of Node's stack trace: people copy the
-// README's commands, which use graph.tmcpp, before they have one.
-const FILE_COMMANDS = new Set(["compile", "check", "preview", "fmt", "describe"]);
-const fileArg = FILE_COMMANDS.has(cmd)
-  ? argv.slice(1).find((a) => /\.tmc(pp)?$/i.test(a)) ?? argv.slice(1).find((a) => !a.startsWith("-"))
-  : cmd && !cmd.startsWith("-") && !["new", "mcp", "pair"].includes(cmd) ? cmd : undefined;
-if (fileArg !== undefined && !existsSync(fileArg)) {
-  console.error(`tmcpp: ${fileArg} doesn't exist. Make a starter graph with:  tmcpp new ${fileArg}`);
-  process.exit(1);
-}
 
 if (cmd === "new") {
   const file = argv.slice(1).find((a) => !a.startsWith("-")) ?? "graph.tmcpp";
@@ -91,28 +81,32 @@ if (cmd === "check") {
   await runPreview(argv.slice(1));
 } else if (cmd === "fmt") {
   const { format } = await import("./language.js");
-  const { writeFileSync } = await import("node:fs");
   const files = argv.slice(1).filter((a) => !a.startsWith("--"));
   const write = argv.includes("--write"), checkOnly = argv.includes("--check");
-  if (!files.length) {
-    if (process.stdin.isTTY) { console.error("tmcpp fmt: give .tmcpp files, or pipe one in"); process.exit(1); }
-    process.stdout.write(format(decodeSource(readFileSync(0))));
-    process.exit(0);
+  if (!files.length && process.stdin.isTTY) {
+    console.error("tmcpp fmt: give .tmcpp files, or pipe one in");
+    process.exit(1);
   }
-  let unformatted = 0;
-  for (const f of files) {
-    const text = decodeSource(readFileSync(f)), out = format(text);
-    if (out === text) continue;
-    unformatted++;
-    if (checkOnly) console.error(`${f}: not formatted`);
-    else if (write) { writeFileSync(f, out); console.error(`formatted ${f}`); }
-    else process.stdout.write(out);
+  // Read every input before --write changes any file.
+  const inputs = (files.length ? files : [undefined]).map((file) => ({ file, text: readInput(file) }));
+  if (inputs.some(({ text }) => text === null)) process.exit(1);
+  for (const { file, text } of inputs) {
+    const out = format(text);
+    if (checkOnly) {
+      if (out !== text) {
+        console.error(`${file ?? "<stdin>"}: not formatted`);
+        process.exitCode = 1;
+      }
+    } else if (write && file) {
+      if (out !== text) { writeFileSync(file, out); console.error(`formatted ${file}`); }
+    } else process.stdout.write(out);
   }
-  process.exit(checkOnly && unformatted ? 1 : 0);
 } else if (cmd === "describe") {
   const { describe, describeText } = await import("./describe.js");
   const path = argv.slice(1).find((a) => !a.startsWith("--"));
-  const d = await describe(decodeSource(readFileSync(path ?? 0)), { path: path ?? "" });
+  const source = readInput(path);
+  if (source === null) process.exit(1);
+  const d = await describe(source, { path: path ?? "" });
   console.log(argv.includes("--json") ? JSON.stringify(d, null, 2) : describeText(d));
   process.exit(d.errors.length ? 1 : 0);
 } else if (cmd === "mcp") {

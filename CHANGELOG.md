@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- `tmcpp fmt` prints every input, including files already formatted. `--check` also works on piped input. The CLI reports missing files by their actual path and checks all inputs before `fmt --write` changes any.
 - Updating the same member on different instances in one action no longer triggers a duplicate update warning. This clears 14 warnings from `examples/prism-post.tmcpp`.
 - `codes("...")` now works inside a `click(...)` action; it was left as a string, which Desmos refused.
 

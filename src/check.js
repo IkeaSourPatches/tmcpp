@@ -1,9 +1,8 @@
 // tmcpp check: compile, then validate the TMC with DesModder's own parser (text-mode-core).
-import { readFileSync } from "node:fs";
 import { buildConfig, textToRaw } from "./tmc-core.js";
 import { restoreGreek } from "./greek.js";
 import { compileFile } from "./load-node.js";
-import { decodeSource } from "./decode.js";
+import { readInput } from "./cli-input.js";
 
 /**
  * Compile (unless isTmc) and parse with text-mode-core. Returns
@@ -58,7 +57,8 @@ export async function runCheck(argv = []) {
     else path = a;
   }
   const name = path ?? "<stdin>";
-  const source = decodeSource(readFileSync(path ?? 0));
+  const source = readInput(path);
+  if (source === null) return 1;
   const r = await checkSource(source, { path: path ?? "" });
   let rt = null;
   if (runtime && r.ok && !r.errors.length) {
