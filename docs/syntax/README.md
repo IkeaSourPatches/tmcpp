@@ -107,6 +107,7 @@ Every section of the reference. Looking for one keyword? Search this page (Ctrl+
 - [What the compiler adds, and From graph](round-trip.md)
   - [What the compiler adds](round-trip.md#what-the-compiler-adds)
     - [Rebuilding source from a graph](round-trip.md#rebuilding-source-from-a-graph)
+    - [Recovering loops in hand-made graphs](round-trip.md#recovering-loops-in-hand-made-graphs)
 - [Errors and warnings](errors.md)
 <!-- contents:end -->
 

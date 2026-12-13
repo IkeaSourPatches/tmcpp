@@ -115,7 +115,7 @@ With the browser extension linked, the AI can also work in the Desmos tab you ha
 | --- | --- |
 | `link_status` | linked or not, and the pairing code if not |
 | `push` | put TMC++ in the panel and compile it into your graph (undo in Desmos brings the old graph back; the old panel text is kept) |
-| `pull` | TMC++ rebuilt from the graph as it is now, edits you made in Desmos included, or the panel's text |
+| `pull` | TMC++ rebuilt from the graph as it is now, edits you made in Desmos included, or the panel's text. Set `inferLoops: true` to try [numeric loop recovery](docs/syntax/round-trip.md#recovering-loops-in-hand-made-graphs) |
 | `screenshot` | a PNG of the tab as it is right now |
 
 To pair, run `tmcpp pair` in a terminal (or ask the AI for `link_status`), then in Desmos open the TMC++ panel, choose ⋯ > **Link AI or VS Code**, paste the code and press **Link**. A green **AI** badge shows while it's linked (**VS Code** when VS Code is linked). Pairing is done once: the code is kept in `~/.tmcpp/link.json`, and the extension remembers it.
@@ -170,6 +170,7 @@ The panel:
 - **Library** saves definition-only source for reuse, inserts imports, and fetches GitHub libraries for offline use
 - **Link AI or VS Code** pairs the tab with `tmcpp mcp` or VS Code (see [Linking your Desmos tab](#linking-your-desmos-tab)); a green badge in the header (**AI**, **VS Code**, or both), and the same on the toggle button, shows what's linked
 - saves your source per graph in the browser and follows you when you switch graphs
+- **⋯ → From graph with loops** looks for [repeated expressions in hand-made graphs](docs/syntax/round-trip.md#recovering-loops-in-hand-made-graphs) and turns matching runs into `for` loops.
 - **From graph** rebuilds TMC++ from the graph as it is now. Untouched lines come back exactly as you wrote them; lines you restyled in Desmos come back as their classes plus only the changed tokens (`.curve width 5`); math edited in Desmos is converted back; component instances, `if` blocks and imports come back as written while untouched; items added in Desmos appear without their automatic colour. Opening a TMC++ graph this browser has no source for rebuilds it automatically.
 - watermarks the graph: its hidden `randomSeed` starts with `544d432b2b`, which is "TMC++" in ASCII hex, and is kept across recompiles so `random()` doesn't reshuffle (a seed you set in `settings` always wins)
   - Desmos hashes randomSeed with MD5 per expression; thanks to MD5's avalanche effect, the fixed prefix has zero impact on randomness quality as long as the remaining 80 bits vary with your source.
@@ -267,7 +268,7 @@ TMC++ bundles its own build of DesModder's Text Mode library (`vendor/text-mode-
 
 ## Roadmap
 
-v3 (0.3.x) is the current release, and the browser extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/nhnlifghhhlmngmkmcgmhedacocnfhkn). Next: Desmos Geometry, multiuser editing directly in the panel, a better panel editor, and a From graph that rebuilds loops and components instead of flat lines.
+v3 (0.3.x) is the current release, and the browser extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/nhnlifghhhlmngmkmcgmhedacocnfhkn). Upcoming work includes Desmos Geometry, direct multiuser editing in the panel and richer source recovery from graphs.
 
 | Milestone | State |
 | --- | --- |
@@ -287,7 +288,7 @@ v3 (0.3.x) is the current release, and the browser extension is on the [Chrome W
 | M23 Desmos Geometry: compile TMC++ to the [Geometry tool](https://www.desmos.com/geometry) (points, constructions, transformations), and From graph back | planned |
 | M24 direct multiuser: several people editing the same TMC++ in the panel at once, without VS Code and Live Share | planned |
 | M25 panel editor: the selection showed on the wrong rows (the cursor's row hid it), so copy and paste missed | done |
-| M26 generalising From graph: spot repeated lines in a graph and rebuild them as `for` loops, lists, macros and components, not one line per expression | planned |
+| M26 [From graph](docs/syntax/round-trip.md#recovering-loops-in-hand-made-graphs) | numeric `for` loops with ranges or explicit values implemented. List expressions, macros and components remain planned |
 | M27 a [Desmos preview inside VS Code](#vs-code) | linked snapshots and refresh implemented. Graph interaction stays in Desmos |
 
 ## License

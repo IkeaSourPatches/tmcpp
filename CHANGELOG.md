@@ -4,6 +4,7 @@
 
 ### Added
 
+- **From graph with loops** in the panel’s ⋯ menu and `inferLoops: true` in MCP `pull` can recover numeric `for` loops from consecutive expressions in hand-made graphs. The ordinary rebuild stays available.
 - **TMC++: Preview Linked Desmos Graph** opens a snapshot of the paired tab beside the VS Code editor. It refreshes after successful live edits while visible and on demand. The link now distinguishes files with identical text in different directories and ignores late updates from a previous document.
 - **`local` in folders:** `local R = 140` is a hidden helper only its folder sees, renamed after the folder (`R_spherebody`), so folders can reuse helper names.
 - **`&&`, `||` and `!`** (or `and`, `or`, `not`) in conditions, restrictions and list filters. They reach Desmos as its own `and` and `or`; `!` is pushed inward and flips comparisons (`!(a > 0)` is `a <= 0`).

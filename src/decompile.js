@@ -10,6 +10,7 @@
 import { buildConfig, textToRaw } from "./tmc-core.js";
 import { compile, isWatermarkSeed } from "./compile.js";
 import { readMeta, fnv1a, itemHash, styleHash, META_ID } from "./meta.js";
+import { recoverLoops } from "./recover-loops.js";
 import { substitute } from "./components.js";
 
 const AUTO_COLORS = new Set(["#c74440", "#2d70b3", "#388c46", "#348543", "#6042a6", "#fa7e19", "#000000"]); // #348543: text-mode-core's own green, used when it isn't given Desmos's colours
@@ -182,13 +183,15 @@ const q = (s) => JSON.stringify(s);
  * @param {object} opts
  * @param {(latex:string)=>string} opts.latexToText  LaTeX -> TMC math text
  * @param {(item:object)=>string} [opts.itemToTmc]   a whole raw item -> TMC text (tables, images)
+ * @param {boolean} [opts.inferLoops]   try numeric loops on graphs without metadata
  * @returns {{ source: string, warnings: string[], fromMeta: boolean }}
  */
-export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
+export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inferLoops = false }) {
   const warnings = [];
   const list = state.expressions?.list ?? [];
   const found = readMeta(list);
   const meta = found?.meta ?? null;
+  const loopRows = inferLoops && !found ? new Map() : null;
   // Math converted back from Desmos uses Desmos's names (s_coreval); give back the names as
   // written (score_val) from the table the compiler kept.
   const names = meta?.names ?? {};
@@ -341,7 +344,11 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
     if (meta && AUTO_COLORS.has((actual.color ?? "").toLowerCase())) { delete from.color; delete actual.color; }
     else delete from.color; // always state the colour of a hand-made item
     const over = overrideTokens(from, actual, ctx);
-    return join([sliderText(item, latexToText), over.length ? ". " + over.join(" ") : ""].filter(Boolean).join(" "));
+    const tail = [sliderText(item, latexToText), over.length ? ". " + over.join(" ") : ""].filter(Boolean).join(" ");
+    if (loopRows && !/["\n]|\d[eE][+-]?\d/.test(math)) {
+      loopRows.set(lines.length, { pos: positions.get(item.id), indent, math, tail });
+    }
+    return join(tail);
   };
 
   const itemLines = (item, indent) => {
@@ -405,5 +412,6 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
     lines.push("", "// orphaned comments (their items were deleted in Desmos)");
     for (const [, e] of orphans) for (const c of e.comments) lines.push(`// ${c}`);
   }
-  return { source: lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n", warnings, fromMeta: !!meta };
+  const output = loopRows && !warnings.length ? recoverLoops(lines, loopRows) : lines;
+  return { source: output.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n", warnings, fromMeta: !!meta };
 }

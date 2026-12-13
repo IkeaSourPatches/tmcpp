@@ -82,12 +82,13 @@ function mount(Calc, Desmos) {
     <div id="tmcpp-head"><b>TMC++ <span id="tmcpp-ai"></span></b>
       <button class="ghost" id="tmcpp-fromgraph" title="Rebuild TMC++ from the graph as it is now, including edits made in Desmos">From graph</button>
       <button class="ghost" id="tmcpp-libbtn" title="Libraries you can import: save this file as one, fetch GitHub ones">Library<span class="badge" hidden></span></button>
-      <button class="ghost" id="tmcpp-more" title="Open, save, copy and the example" aria-haspopup="true">⋯</button>
+      <button class="ghost" id="tmcpp-more" title="Open, save, rebuild, copy and more" aria-haspopup="true">⋯</button>
       <button class="ghost" id="tmcpp-live" title="Live editing: the graph updates as you type, changing only what changed (sliders you drag keep their values)" aria-pressed="false">Live</button>
       <button id="tmcpp-run" title="Compile into the graph (Ctrl+Enter)">Compile<kbd>⌃↵</kbd></button>
       <div id="tmcpp-menu" role="menu" hidden>
         <button id="tmcpp-open" role="menuitem">Open file… <span>or drop on editor</span></button>
         <button id="tmcpp-save" role="menuitem">Save as .tmcpp</button>
+        <button id="tmcpp-loops" role="menuitem">From graph with loops <span>hand-made graphs</span></button>
         <button id="tmcpp-tmc" role="menuitem">Copy compiled TMC</button>
         <hr>
         <button id="tmcpp-linkbtn" role="menuitem">Link AI or VS Code… <span>pairing code</span></button>
@@ -357,19 +358,22 @@ function mount(Calc, Desmos) {
     }
     return t.trim();
   };
-  const rebuild = () => decompile(Calc.getState(), { latexToText, itemToTmc: itemTmc });
-  const fromGraph = (why) => {
-    const { source, warnings } = rebuild();
+  const rebuild = (inferLoops = false) => decompile(Calc.getState(), { latexToText, itemToTmc: itemTmc, inferLoops });
+  const fromGraph = (why, inferLoops = false) => {
+    const { source, warnings } = rebuild(inferLoops);
     src.value = source;
     localStorage.setItem(STORE(), src.value);
     hasLocalSource = true;
     report(warnings.map((w) => ({ line: 1, kind: "warn", message: w })), why);
   };
-  panel.querySelector("#tmcpp-fromgraph").onclick = () => {
+  const replaceFromGraph = (inferLoops) => {
     if (src.value.trim() && !confirm("Replace the editor text with TMC++ rebuilt from the graph?")) return;
-    try { fromGraph("Rebuilt TMC++ from the graph, including any edits made in Desmos."); }
+    try { fromGraph("Rebuilt TMC++ from the graph, including any edits made in Desmos.", inferLoops); }
     catch (e) { report([{ line: 1, kind: "err", message: `Couldn't rebuild from the graph: ${e.message}` }], ""); }
   };
+
+  panel.querySelector("#tmcpp-fromgraph").onclick = () => replaceFromGraph(false);
+  panel.querySelector("#tmcpp-loops").onclick = () => replaceFromGraph(true);
 
   // ---- .tmcpp files: open (button or drag-and-drop) and save ----
   const fileInput = panel.querySelector("#tmcpp-file");
@@ -485,9 +489,9 @@ function mount(Calc, Desmos) {
       return { ok: errors.length === 0, message: lastReport.okText, errors, warnings };
     },
     // Read TMC++ back: rebuilt from the graph (including edits made in Desmos), or the editor's text.
-    pull: ({ from = "graph" }) => {
+    pull: ({ from = "graph", inferLoops = false }) => {
       if (from === "editor") return { source: src.value, warnings: [] };
-      return rebuild();
+      return rebuild(inferLoops);
     },
     screenshot: async ({ width }) => ({ png: await screenshot(width) }),
     // VS Code's live link: the file as it is now, applied like live editing (only what changed).

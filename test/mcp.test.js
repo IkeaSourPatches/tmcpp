@@ -107,6 +107,9 @@ test("mcp: push, pull and screenshot go through the link", async () => {
     assert.ok(Object.keys(sent.libraries).some((id) => id.endsWith("springs.tmcpp")), Object.keys(sent.libraries).join());
     assert.match(sent.from, /springs-import\.tmcpp$/);
     assert.equal((await _test.callTool("pull", {})).content[0].text, "a = 2");
+    assert.deepEqual(seen.at(-1).args, { from: "graph", inferLoops: false });
+    await _test.callTool("pull", { inferLoops: true });
+    assert.deepEqual(seen.at(-1).args, { from: "graph", inferLoops: true });
     const shot = await _test.callTool("screenshot", { width: 500 });
     assert.equal(shot.content[0].type, "image");
     assert.equal(shot.content[0].data, "iVBORw0KGgo=");

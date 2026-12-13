@@ -99,7 +99,9 @@ const TOOLS = [
     name: "pull",
     title: "Read from Desmos",
     description: "Read TMC++ from the user's linked Desmos tab: from 'graph' (default) rebuilds it from the graph as it is now, including edits the user made in Desmos; from 'editor' returns the TMC++ panel's text.",
-    inputSchema: { type: "object", properties: { from: { type: "string", enum: ["graph", "editor"] }, out: { type: "string", description: "Also save the source to this path." } }, additionalProperties: false },
+    inputSchema: { type: "object", properties: { from: { type: "string", enum: ["graph", "editor"] },
+      inferLoops: { type: "boolean", description: "For hand-made graphs, fold repeated expressions into equivalent numeric for loops. Ignored for editor text and graphs with metadata." },
+      out: { type: "string", description: "Also save the source to this path." } }, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
   {
@@ -170,7 +172,7 @@ async function callTool(name, args = {}) {
   if (name === "pull" || name === "screenshot") {
     if (!link) throw new Error("the browser link is off in this server (TMCPP_LINK=0)");
     if (name === "pull") {
-      const r = await link.request("pull", { from: args.from ?? "graph" });
+      const r = await link.request("pull", { from: args.from ?? "graph", inferLoops: args.inferLoops === true });
       if (args.out) writeFileSync(resolve(args.out), r.source);
       return { content: [text(r.source), ...(r.warnings?.length ? [text(r.warnings.map((w) => `warning: ${w}`).join("\n"))] : [])] };
     }

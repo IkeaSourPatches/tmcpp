@@ -36,3 +36,17 @@ The extension's **From graph** button turns a graph back into TMC++, using the m
 `settings` lines come back as written, so panning or zooming in Desmos doesn't change your source. Comments are placed above the item they belonged to.
 
 Imports and component definitions always go at the top of the rebuilt file, after `settings`. A line edited in Desmos gets your names back (`score_val`, not `s_coreval`); members keep the spelling you wrote (`s1.d`, `sp.lerp`, `.sp-spring`), never the generated Desmos names. Moving a slider or clicking something that changes a value inside an instance counts as an edit, so that instance comes back detached.
+
+### Recovering loops in hand-made graphs
+
+Choose **⋯ → From graph with loops** or pass `inferLoops: true` to MCP `pull`. For example, four blue points named `P_1` through `P_4` at (1, 0) through (4, 0) can come back as
+
+```js
+for i in [1...4] {
+  P_{i} = (i, 0)  . #blue
+}
+```
+
+The expressions must sit next to each other in the same folder or at the top level. At least three rows must share their styling and differ by one number, which may occur several times. Regular integer steps become a range. Other values stay in order in an explicit list. The loop variable uses a fresh name.
+
+TMC++ keeps the loops only when the entire result compiles to the same Text Mode output as the ordinary rebuild, ignoring the automatic source watermark. Graphs with a metadata note use the original source information. **From graph** and MCP `pull` without the option keep their usual behaviour.

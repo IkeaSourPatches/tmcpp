@@ -387,3 +387,59 @@ test("From graph keeps the order when loop rows move or a macro gains a row", ()
   const math = (list) => list.filter((e) => e.type === "expression").map((e) => e.latex);
   assert.deepEqual(math(graph(source).state.expressions.list), math(rows));
 });
+
+function handMade(rows) {
+  const list = rows.map((row, i) => ({
+    id: String(i + 1), type: "expression", color: "#2d70b3",
+    ...(typeof row === "string" ? { latex: row } : row),
+  }));
+  const state = { expressions: { list }, randomSeed: "0123456789abcdef0123456789abcdef" };
+  const flat = rebuild(state);
+  const folded = decompile(state, { latexToText: latexToTmc, inferLoops: true });
+  assert.deepEqual(folded.warnings, []);
+  assert.doesNotMatch(flat.source, /for \w+ in/);
+  const before = compile(flat.source), after = compile(folded.source);
+  assert.deepEqual(before.errors, []);
+  assert.deepEqual(after.errors, []);
+  assert.equal(after.tmc, before.tmc);
+  assert.deepEqual(textToRaw(buildConfig({}), after.tmc)[0].diagnostics, []);
+  return folded.source;
+}
+
+test("loop recovery respects folder boundaries and preserves subscripts, coefficients and styles", () => {
+  const source = handMade([
+    { id: "f", type: "folder", title: "Points", collapsed: true },
+    ...[1, 2, 3, 4].map((n) => ({ folderId: "f", latex: `P_{${n}}=\\left(${n},0\\right)`, pointSize: "8" })),
+    "y=7x", "y=5x", "y=3x",
+  ]);
+  assert.match(source, /folder "Points" collapsed \{\n  for i in \[1\.\.\.4\] \{\n    P_\{i\} = \(i, 0\)  \. #blue point 8\n  \}\n\}/);
+  assert.match(source, /for i in \[7, 5 \.\.\. 3\] \{\n  y = i x  \. #blue/);
+});
+
+test("loop recovery picks a fresh name and lists irregular values in graph order", () => {
+  const source = handMade(["y=i+0.5", "y=i+4", "y=i+2", "y=i+1.5"]);
+  assert.match(source, /for i2 in \[0\.5, 4, 2, 1\.5\] \{\n  y = i \+ i2/);
+});
+
+test("loop recovery skips changing styles, labels, gaps, and unrelated numeric slots", () => {
+  const source = handMade([
+    "y=x+1", "y=x+2", { latex: "y=x+3", color: "#c74440" },
+    { type: "text", text: "y=x+4" },
+    "y=x+5", "y=x+6", "", "y=x+7",
+    ...[1, 2, 3].map((n) => ({ latex: "(1,2)", showLabel: true, label: "Point " + n })),
+    "(1,2)", "(2,3)", "(3,4)",
+  ]);
+  assert.doesNotMatch(source, /for \w+ in/);
+});
+
+test("loop recovery skips metadata, digits in names and unsuccessful recompilations", () => {
+  const { state } = graph("y = x + 1\ny = x + 2\ny = x + 3");
+  const opts = { latexToText: latexToTmc, inferLoops: true };
+  assert.deepEqual(decompile(state, opts), rebuild(state));
+  // x2, x3 and x4 are distinct names. A loop over their last digit would spell xi.
+  assert.doesNotMatch(handMade(["y=x2", "y=x3", "y=x4"]), /for \w+ in/);
+  const list = ["a=1", "a=2", "a=3"].map((latex, i) => ({ type: "expression", id: String(i), latex }));
+  const invalid = { expressions: { list } };
+  assert.match(compile(rebuild(invalid).source).errors[0].message, /already defined/);
+  assert.deepEqual(decompile(invalid, opts), rebuild(invalid));
+});
