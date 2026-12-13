@@ -47,12 +47,9 @@ export async function runCheck(argv = []) {
     else if (a === "--show") show = true;
     else if (a === "--at") {
       runtime = true;
-      while (argv[i + 1] && !argv[i + 1].startsWith("--")) {
-        const [k, v] = argv[++i].split("=");
-        if (!v) { console.error(`check: --at expects name=value, got '${argv[i]}'`); return 1; }
-        const { parseNumber } = await import("./preview.js");
-        try { at[k] = parseNumber(v); } catch (e) { console.error(`check: ${e.message}`); return 1; }
-      }
+      const { readSliderArgs } = await import("./preview.js");
+      try { i = readSliderArgs(argv, i, at); }
+      catch (e) { console.error(`check: ${e.message}`); return 1; }
     } else if (a.startsWith("--")) { console.error(`check: unknown option '${a}'`); return 1; }
     else path = a;
   }

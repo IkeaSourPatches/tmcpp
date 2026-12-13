@@ -29,16 +29,38 @@ async function loadPlaywright() {
   }
 }
 
-/** Numbers with optional pi: 2, -1.5, pi, 2pi, pi/2, 3pi/4. Throws on anything else. */
+const DECIMAL = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
+const VALUE = new RegExp(String.raw`^([+-]?)(?:(${DECIMAL})(\s*(?:\*\s*)?pi)?|(\s*pi))(?:\s*/\s*(${DECIMAL}))?$`);
+
+/** Finite numbers, optionally scaled by pi or divided by a positive number. */
 export function parseNumber(s) {
-  if (typeof s === "number") return s;
-  const m = String(s).trim().match(/^(-?\d*\.?\d*)\s*\*?\s*(pi)?\s*(?:\/\s*(\d*\.?\d+))?$/);
-  if (!m || (m[1] === "" && !m[2]) || m[1] === "-" && !m[2]) {
-    const n = Number(s); if (s !== "" && Number.isFinite(n)) return n;
-    throw new Error(`can't read the number '${s}' (use forms like 1.5, 2pi, pi/2)`);
+  if (Number.isFinite(s)) return s;
+  const m = typeof s === "string" && VALUE.exec(s.trim());
+  if (m) {
+    const [, sign, coefficient = "1", timesPi, pi, divisor = "1"] = m;
+    const n = (sign === "-" ? -1 : 1) * Number(coefficient) * (timesPi || pi ? Math.PI : 1);
+    const d = Number(divisor);
+    if (Number.isFinite(d) && Number.isFinite(n / d)) return n / d;
   }
-  const k = m[1] === "" ? 1 : m[1] === "-" ? -1 : Number(m[1]);
-  return (m[2] ? k * Math.PI : k) / (m[3] ? Number(m[3]) : 1);
+  throw new Error(`can't read the number '${s}' (use forms like 1.5, 2pi, pi/2)`);
+}
+
+/** Consume the name=value arguments after --at and return the last consumed index. */
+export function readSliderArgs(argv, i, at) {
+  if (!argv[i + 1] || argv[i + 1].startsWith("--")) throw new Error("--at needs a value");
+  while (argv[i + 1] && !argv[i + 1].startsWith("--")) {
+    const pair = argv[++i];
+    const m = /^([A-Za-z]\w*)=(.+)$/.exec(pair);
+    if (!m) throw new Error(`--at expects name=value, got '${pair}'`);
+    at[m[1]] = parseNumber(m[2]);
+  }
+  return i;
+}
+
+function checkSweep({ lo, hi, n }) {
+  // One array entry per frame. JavaScript array lengths fit in 32 bits.
+  if (!Number.isSafeInteger(n) || n < 1 || n > 0xffffffff) throw new Error("--sweep needs a positive integer frame count up to 4294967295");
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || !Number.isFinite(hi - lo)) throw new Error("--sweep needs a finite range");
 }
 
 /** "a=0..2pi/9" -> { name, lo, hi, n, inclusive }. */
@@ -46,7 +68,7 @@ export function parseSweep(text) {
   const m = String(text).match(/^([A-Za-z][\w]*)=(.+?)\.\.(=?)(.+)\/(\d+)$/);
   if (!m) throw new Error("--sweep looks like a=0..2pi/9 (name=from..to/frames; ..= includes the end)");
   const sweep = { name: m[1], lo: parseNumber(m[2]), inclusive: m[3] === "=", hi: parseNumber(m[4]), n: Number(m[5]) };
-  if (sweep.n < 1) throw new Error("--sweep needs at least 1 frame");
+  checkSweep(sweep);
   return sweep;
 }
 
@@ -56,6 +78,13 @@ export function parseSweep(text) {
  * at: { slider: number }, sweep: { name, lo, hi, n, inclusive } or null.
  */
 export async function renderPreview(source, { path = "", isTmc = /\.tmc$/i.test(path), at = {}, sweep = null, width = 1600, cols = 3, show = false } = {}) {
+  if (!Number.isSafeInteger(width) || width < 1) throw new Error("--width must be a positive integer");
+  if (!Number.isSafeInteger(cols) || cols < 1) throw new Error("--cols must be a positive integer");
+  for (const [name, value] of Object.entries(at)) {
+    if (!Number.isFinite(value)) throw new Error(`--at needs a finite number for '${name}'`);
+  }
+  if (sweep) checkSweep(sweep);
+
   let tmc = source;
   const warnings = [];
   if (!isTmc) {
@@ -80,7 +109,7 @@ export async function renderPreview(source, { path = "", isTmc = /\.tmc$/i.test(
   const frames = sweep
     ? Array.from({ length: sweep.n }, (_, i) => {
         const steps = sweep.inclusive ? Math.max(1, sweep.n - 1) : sweep.n;
-        return { ...at, [sweep.name]: sweep.lo + (sweep.hi - sweep.lo) * i / steps };
+        return { ...at, [sweep.name]: sweep.lo + (sweep.hi - sweep.lo) * (i / steps) };
       })
     : [at];
 
@@ -122,19 +151,17 @@ export async function runPreview(argv) {
   try {
     for (let i = 0; i < argv.length; i++) {
       const a = argv[i];
-      const next = () => argv[++i] ?? die(`${a} needs a value`);
+      const next = () => {
+        if (!argv[i + 1] || argv[i + 1].startsWith("--")) die(`${a} needs a value`);
+        return argv[++i];
+      };
       if (a === "--out") opt.out = next();
       else if (a === "--width") opt.width = Number(next());
       else if (a === "--cols") opt.cols = Number(next());
       else if (a === "--show") opt.show = true;
       else if (a === "--sweep") opt.sweep = parseSweep(next());
-      else if (a === "--at") {
-        while (argv[i + 1] && !argv[i + 1].startsWith("--")) {
-          const [k, v] = argv[++i].split("=");
-          if (!v) die(`--at expects name=value, got '${argv[i]}'`);
-          opt.at[k] = parseNumber(v);
-        }
-      } else if (!a.startsWith("--")) {
+      else if (a === "--at") i = readSliderArgs(argv, i, opt.at);
+      else if (!a.startsWith("--")) {
         if (file) die(`unexpected '${a}' (one file at a time)`);
         file = a;
       } else die(`unknown option '${a}'`);
