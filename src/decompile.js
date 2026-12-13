@@ -9,7 +9,7 @@
 
 import { buildConfig, textToRaw } from "./tmc-core.js";
 import { compile, isWatermarkSeed } from "./compile.js";
-import { readMeta, fnv1a, itemHash, META_ID } from "./meta.js";
+import { readMeta, fnv1a, itemHash, styleHash, META_ID } from "./meta.js";
 import { substitute } from "./components.js";
 
 const AUTO_COLORS = new Set(["#c74440", "#2d70b3", "#388c46", "#348543", "#6042a6", "#fa7e19", "#000000"]); // #348543: text-mode-core's own green, used when it isn't given Desmos's colours
@@ -78,7 +78,7 @@ function sameStyle(p, actualView) {
 const SLIDER_DEFAULTS = { loopMode: "LOOP_FORWARD_REVERSE", animationPeriod: 4000, playDirection: 1 };
 /** Slider settings that matter for the source (the play/pause state and the value don't). */
 function sliderView(s) {
-  if (!s || s.min === undefined) return null;
+  if (!s || (s.min === undefined && s.max === undefined)) return null;
   const v = { ...SLIDER_DEFAULTS, ...s };
   return JSON.stringify([v.min, v.max, v.step ?? "", v.loopMode, v.animationPeriod, v.playDirection]);
 }
@@ -238,11 +238,27 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
   if (ownColors.length || ownClasses.length) lines.push("");
 
   // Blocks (M8): every item a block produced, and whether all of them are still as compiled.
-  const byId = new Map(list.map((e) => [e.id, e]));
+  // Index each folder once. A reordered loop can have all its original hashes but a
+  // different drawing order, so check the positions of the rows as well.
+  const positions = new Map(), children = new Map(), top = [];
+  list.forEach((item, i) => {
+    positions.set(item.id, i);
+    if (item.id === META_ID) return;
+    if (!item.folderId) { top.push(item); return; }
+    if (!children.has(item.folderId)) children.set(item.folderId, []);
+    children.get(item.folderId).push(item);
+  });
   const blockIds = new Map();
   for (const [id, e] of Object.entries(exprs)) if (e.b) (blockIds.get(e.b) ?? blockIds.set(e.b, []).get(e.b)).push(id);
   const intact = new Map();
-  for (const [key, ids] of blockIds) intact.set(key, ids.every((id) => byId.has(id) && exprs[id].ih === itemHash(byId.get(id))));
+  for (const [key, ids] of blockIds) {
+    const consecutive = key.startsWith("f:") || key.startsWith("m:");
+    const start = positions.get(ids[0]);
+    intact.set(key, ids.every((id, i) => {
+      const pos = positions.get(id);
+      return pos !== undefined && (!consecutive || pos === start + i) && exprs[id].ih === itemHash(list[pos]);
+    }));
+  }
   const warned = new Set(), given = new Set();
   const warnOnce = (key, text) => { if (!warned.has(key)) { warned.add(key); warnings.push(text); } };
   const indented = (src, indent) => src.split("\n").map((l) => (l ? indent + l : l));
@@ -283,6 +299,11 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
 
   const exprLine = (item, indent) => {
     const e = exprs[item.id];
+    const { math, checkMath } = mathOf(item);
+    const join = (tail) => `${indent}${math}${tail ? "  " + tail : ""}`;
+    // The note records styles as Desmos loaded them, including domains and slider bounds.
+    if (e?.tail !== undefined && e.sh === styleHash(item)) return join(e.tail);
+
     // A parametric's t range (0 to 360 in a degree-mode graph, say) or a polar θ range has no
     // token: write it raw, as Text Mode reads it: domain: @{ t: @{ min, max } } (theta for polar).
     // Desmos stores an untouched bound as "" (not missing): that means its default.
@@ -292,19 +313,22 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
     const bound = (x, d) => (x === undefined || x === null || String(x).trim() === "" ? d : valueText(x, latexToText));
     const lo = pd ? bound(pd.min, d0) : d0, hi = pd ? bound(pd.max, d1) : d1;
     ctx.extraRaw = lo !== d0 || hi !== d1 ? [`domain: @{ ${polar ? "theta" : "t"}: @{ min: ${lo}, max: ${hi} } }`] : [];
-    const { math, checkMath } = mathOf(item);
     const actual = styleView(item);
-    const join = (tail) => `${indent}${math}${tail ? "  " + tail : ""}`;
 
     if (e?.tail !== undefined) {
-      // Unchanged since compiling: the tail exactly as written.
+      // Old notes without a style hash need a recompiled comparison.
       const full = probe(header, `${checkMath} ${e.tc ?? e.tail}`);
-      if (full && sameStyle(full, actual) && sliderView(full.item.slider) === sliderView(item.slider)) return join(e.tail);
+      if (!e.sh && full && sameStyle(full, actual) && sliderView(full.item.slider) === sliderView(item.slider)
+          && JSON.stringify(full.item.parametricDomain) === JSON.stringify(item.parametricDomain)
+          && JSON.stringify(full.item.polarDomain) === JSON.stringify(item.polarDomain)) return join(e.tail);
       // Restyled in Desmos: keep the classes, override only what changed.
       const tags = (e.tags ?? []).map((t) => `.${t}`);
       const base = probe(header, `${checkMath} ${(e.tagsc ?? e.tags ?? []).map((t) => `.${t}`).join(" ")}`.trim());
       const from = base ? styleView(base.item) : {};
-      if (!(base?.explicitColor) && AUTO_COLORS.has((actual.color ?? "").toLowerCase())) { delete from.color; delete actual.color; }
+      if (!base?.explicitColor) {
+        delete from.color; // the probe's rotating default isn't the graph's colour
+        if (!full?.explicitColor && AUTO_COLORS.has((actual.color ?? "").toLowerCase())) delete actual.color;
+      }
       const over = overrideTokens(from, actual, ctx);
       const style = tags.length ? [...tags, ...over].join(" ") : over.length ? ". " + over.join(" ") : "";
       return join([sliderText(item, latexToText), style].filter(Boolean).join(" "));
@@ -348,20 +372,19 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
     return out;
   };
 
-  const top = list.filter((e) => e.id !== META_ID && !e.folderId);
   for (const item of top) {
     const block = item.type === "folder" ? fromBlock(item, "") : null;
     if (block) {
       // An intact instance: its new line. Lines added to its folder in Desmos follow it.
       lines.push(...block);
-      for (const child of list.filter((e) => e.folderId === item.id && !exprs[e.id]?.b)) lines.push(...itemLines(child, ""));
+      for (const child of children.get(item.id) ?? []) if (!exprs[child.id]?.b) lines.push(...itemLines(child, ""));
       continue;
     }
     if (item.type === "folder") {
       const flags = [item.collapsed && "collapsed", item.hidden && "hidden"].filter(Boolean).join(" ");
       lines.push(...comments(item.id, ""));
       lines.push(`folder ${q(item.title ?? "")}${flags ? " " + flags : ""} {`);
-      for (const child of list.filter((e) => e.folderId === item.id)) lines.push(...itemLines(child, "  "));
+      for (const child of children.get(item.id) ?? []) lines.push(...itemLines(child, "  "));
       lines.push("}", "");
     } else {
       lines.push(...itemLines(item, ""));
@@ -377,8 +400,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null }) {
     lines.push(`ticker ${latexToText(ticker.handlerLatex)}${parts.length ? " . " + parts.join(" ") : ""}`);
   }
   // Comments whose items were deleted in Desmos.
-  const live = new Set(list.map((e) => e.id));
-  const orphans = Object.entries(exprs).filter(([id, e]) => !live.has(id) && e.comments?.length);
+  const orphans = Object.entries(exprs).filter(([id, e]) => !positions.has(id) && e.comments?.length);
   if (orphans.length) {
     lines.push("", "// orphaned comments (their items were deleted in Desmos)");
     for (const [, e] of orphans) for (const c of e.comments) lines.push(`// ${c}`);

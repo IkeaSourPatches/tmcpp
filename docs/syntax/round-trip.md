@@ -27,7 +27,7 @@ The extension's **From graph** button turns a graph back into TMC++, using the m
 | a line you added to an instance's folder | that line, right after the `new` line |
 | an untouched `if` block | the block, as written; edited, its piecewise lines with a warning |
 | a `let` helper | its `let` line |
-| an untouched macro use or `for` loop | the use or the loop, as written; edited, its lines with a warning |
+| an untouched macro use or `for` loop | the use or the loop, as written; edited, reordered or interrupted by a new row, its lines in graph order with a warning |
 | a `while` loop | the loop, as written, while the ticker is untouched |
 | a line with a lambda you haven't touched | the lambda, as written |
 | items from an imported library | nothing: the `import` line brings them back. An edit to one is dropped, with a warning: change the library instead |

@@ -358,3 +358,32 @@ test("macros, for loops, while loops and lambdas come back as written", () => {
   assert.deepEqual(warnings, []);
   for (const part of ["macro Glow(shape, look) {", "Glow(x^2 + y^2 < 4, #fa7e19 fill 0.3)", "for i in [1...2] {", "while n < 3 {", "M = map([1, 2], (x) => x^2)"]) assert.ok(source.includes(part), part);
 });
+
+test("From graph keeps edited one-sided bounds, domains and explicit palette colours", () => {
+  const { state, item } = graph("a = 2 [ : 8] . #blue\n(cos(t), sin(t)) . #red\nr = theta . #blue");
+  item("a=2").slider.max = "20";
+  const [, , curve, polar] = state.expressions.list;
+  curve.parametricDomain = { min: "", max: "360" };
+  polar.polarDomain = { min: "1", max: "8" };
+  const { source, warnings } = rebuild(state);
+  assert.deepEqual(warnings, []);
+  assert.match(source, /^a = 2  \[ : 20\] \. #blue$/m);
+  const again = graph(source).state.expressions.list;
+  assert.equal(again[1].slider.max, "20");
+  assert.deepEqual(again[2].parametricDomain, { min: "0", max: "360" });
+  assert.equal(again[2].color, curve.color);
+  assert.deepEqual(again[3].polarDomain, { min: "1", max: "8" });
+  assert.equal(again[3].color, polar.color);
+});
+
+test("From graph keeps the order when loop rows move or a macro gains a row", () => {
+  const { state } = graph("for i in [1...3] {\n  y = x + i\n}\nmacro Pair() {\n  x = 4\n  x = 5\n}\nPair()");
+  const rows = state.expressions.list;
+  [rows[1], rows[2]] = [rows[2], rows[1]];
+  rows.splice(5, 0, { id: "added", type: "expression", latex: "x=8" });
+  const { source, warnings } = rebuild(state);
+  assert.equal(warnings.length, 2);
+  assert.match(warnings.join(" "), /for loop.*macro/);
+  const math = (list) => list.filter((e) => e.type === "expression").map((e) => e.latex);
+  assert.deepEqual(math(graph(source).state.expressions.list), math(rows));
+});
