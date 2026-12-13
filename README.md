@@ -179,6 +179,8 @@ After changing the compiler, run `npm run build:ext` again and click reload on t
 
 ## VS Code
 
+Once [linked to Desmos](#linking-your-desmos-tab), run **TMC++: Preview Linked Desmos Graph** to see the most recently used linked tab beside your code. The snapshot refreshes after successful live edits while visible. After dragging a slider or panning in Desmos, use the preview's refresh button or run the command again. Unlinking closes the preview.
+
 [`vscode/`](vscode) is a VS Code extension for `.tmcpp` files: syntax highlighting, compile errors and warnings underlined as you type (imports resolve from disk, GitHub and `std/`), hover docs, member completion after `s1.`, go to definition (into library files on disk too), rename (F2), Format Document, **TMC++: Link to Desmos**, which shows the file live in your Desmos tab as you type (with Live Share, everyone's tab follows the shared file), and the commands **TMC++: Show compiled TMC** and **TMC++: Copy compiled TMC**. Install it from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=IkeaSourPatches.tmcpp) or, for Cursor and VSCodium, [Open VSX](https://open-vsx.org/extension/IkeaSourPatches/tmcpp). To build it yourself, run `npm run build:vscode`; publishing steps are in [vscode/README.md](vscode/README.md).
 
 ## Language
@@ -286,7 +288,7 @@ v3 (0.3.x) is the current release, and the browser extension is on the [Chrome W
 | M24 direct multiuser: several people editing the same TMC++ in the panel at once, without VS Code and Live Share | planned |
 | M25 panel editor: the selection showed on the wrong rows (the cursor's row hid it), so copy and paste missed | done |
 | M26 generalising From graph: spot repeated lines in a graph and rebuild them as `for` loops, lists, macros and components, not one line per expression | planned |
-| M27 a Desmos preview inside VS Code | planned |
+| M27 a [Desmos preview inside VS Code](#vs-code) | linked snapshots and refresh implemented. Graph interaction stays in Desmos |
 
 ## License
 

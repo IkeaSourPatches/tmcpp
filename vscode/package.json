@@ -56,9 +56,23 @@
         "title": "TMC++: Link to Desmos (live)"
       },
       {
+        "command": "tmcpp.previewDesmos",
+        "title": "TMC++: Preview Linked Desmos Graph",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "tmcpp.pairingCode",
         "title": "TMC++: Show Pairing Code"
       }
-    ]
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "tmcpp.previewDesmos",
+          "when": "activeWebviewPanelId == 'tmcpp.previewDesmos'",
+          "group": "navigation"
+        }
+      ]
+    }
   }
 }

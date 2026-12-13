@@ -1,23 +1,29 @@
 // TMC++ for VS Code: compile errors and warnings as you type, and the compiled TMC on demand.
 // Imports resolve like the CLI: ./files next to this one, gh: and https: from the network, std/... built in.
 const vscode = require("vscode");
-const { compileFile, loadNode } = require("../../src/load-node.js");
+const { compile } = require("../../src/compile.js");
+const { loadNode } = require("../../src/load-node.js");
 const { resolveImports } = require("../../src/imports.js");
 const lang = require("../../src/language.js");
 const { Link, pairing } = require("../../src/link.js");
+const { createPreview } = require("./preview.js");
 
 let diagnostics;
 const timers = new Map();
 
+// Compile and send the same snapshot, even if a library changes while loading.
 async function compileDoc(doc) {
-  const path = doc.uri.scheme === "file" ? doc.uri.fsPath : "";
-  return compileFile(doc.getText(), path, { watermark: false });
+  const source = doc.getText();
+  const { libraries, from } = await langOpts(doc, true);
+  return { ...compile(source, { libraries, from, watermark: false }), source, libraries, from };
 }
 
 async function check(doc) {
   if (doc.languageId !== "tmcpp") return;
+  const version = doc.version;
   let r;
   try { r = await compileDoc(doc); } catch (e) { r = { errors: [{ line: 1, message: `TMC++ crashed: ${e.message}` }], warnings: [] }; }
+  if (doc.isClosed || version !== doc.version) return;
   const at = (item, severity) => {
     const line = doc.lineAt(Math.min(Math.max(item.line, 1), doc.lineCount) - 1);
     const range = new vscode.Range(line.lineNumber, line.firstNonWhitespaceCharacterIndex, line.lineNumber, line.text.length);
@@ -30,8 +36,17 @@ async function check(doc) {
 }
 
 function soon(doc) {
-  clearTimeout(timers.get(doc.uri.toString()));
-  timers.set(doc.uri.toString(), setTimeout(() => check(doc), 300));
+  if (doc.languageId !== "tmcpp") return;
+  clearTimeout(timers.get(doc));
+  timers.set(doc, setTimeout(() => { timers.delete(doc); check(doc); }, 300));
+}
+
+function closeDoc(doc) {
+  clearTimeout(timers.get(doc));
+  timers.delete(doc);
+  libCache.delete(doc);
+  if (lastSent?.uri === doc.uri.toString()) lastSent = null;
+  diagnostics.delete(doc.uri);
 }
 
 async function compiledText() {
@@ -44,14 +59,14 @@ async function compiledText() {
 
 // ---------- language features: hover, members after a dot, go to definition, rename, format ----------
 
-const libCache = new Map(); // uri -> { version, libraries }
-async function langOpts(doc) {
+const libCache = new WeakMap(); // document -> { version, libraries }
+async function langOpts(doc, refresh = false) {
   const path = doc.uri.scheme === "file" ? doc.uri.fsPath.replace(/\\/g, "/") : "";
-  const hit = libCache.get(doc.uri.toString());
-  if (hit && hit.version === doc.version) return { libraries: hit.libraries, from: path };
+  const version = doc.version, hit = libCache.get(doc);
+  if (!refresh && hit?.version === version) return { libraries: hit.libraries, from: path };
   let libraries = {};
   try { libraries = Object.fromEntries(await resolveImports(doc.getText(), loadNode, path)); } catch {}
-  libCache.set(doc.uri.toString(), { version: doc.version, libraries });
+  if (!doc.isClosed && version === doc.version) libCache.set(doc, { version, libraries });
   return { libraries, from: path };
 }
 const lc = (p) => ({ line: p.line, col: p.character });
@@ -113,7 +128,8 @@ const features = (selector) => [
 // tab applies it like live editing, changing only what changed. With Live Share, each person links
 // their own VS Code to their own tab, and everyone's graph follows the shared file.
 
-let link = null, linkTimer = null, statusItem = null, wasConnected = false, lastSent = "";
+let link = null, linkTimer = null, statusItem = null, liveTimer, lastSent = null, generation = 0;
+const preview = createPreview(vscode, () => link);
 const output = () => (output.ch ??= vscode.window.createOutputChannel("TMC++"));
 
 function showLinkStatus(note) {
@@ -126,37 +142,57 @@ function showLinkStatus(note) {
   statusItem.show();
 }
 
-async function sendLive(doc, force = false) {
-  if (!link?.connected || !doc || doc.languageId !== "tmcpp") return;
-  const text = doc.getText();
-  if (!force && text === lastSent) return;
-  const r = await compileDoc(doc);
-  if (r.errors.length) { showLinkStatus(`Not sent: ${r.errors.length} error(s) in the file`); return; }
-  const { libraries, from } = await langOpts(doc);
-  for (const id of Object.keys(libraries)) if (id.startsWith("std/")) delete libraries[id];
+async function sendLive(doc) {
+  clearTimeout(liveTimer);
+  const id = ++generation;
+  if (!link?.connected || doc?.languageId !== "tmcpp" || doc.isClosed) return;
+  const client = link.client, version = doc.version, uri = doc.uri.toString();
+  const current = () => id === generation && link?.client === client && !doc.isClosed &&
+    version === doc.version && doc === vscode.window.activeTextEditor?.document;
+  if (lastSent?.client === client && lastSent.uri === uri && lastSent.source === doc.getText()) return;
   try {
-    const res = await link.request("live", { source: text, libraries, from }, 15000);
-    lastSent = text;
-    showLinkStatus(res.ok ? `Linked: ${res.message || "up to date"}` : `The tab couldn't compile it: ${res.errors?.[0]?.message ?? ""}`);
-  } catch (e) { showLinkStatus(`Couldn't reach the tab: ${e.message}`); }
+    const { source, libraries, from, errors } = await compileDoc(doc);
+    if (!current()) return;
+    if (errors.length) { showLinkStatus(`Not sent: ${errors.length} error(s) in the file`); return; }
+    lastSent = null; // the previous graph may already have changed before the reply arrives
+    const res = await link.request("live", { source, libraries, from }, 15000);
+    if (!current()) return;
+    if (!res.ok) { showLinkStatus(`The tab couldn't compile it: ${res.errors?.[0]?.message ?? ""}`); return; }
+    lastSent = { client, uri, source };
+    showLinkStatus(`Linked: ${res.message || "up to date"}`);
+    await preview.refresh();
+  } catch (e) { if (current()) showLinkStatus(`Couldn't update the tab: ${e.message}`); }
+}
+
+function unlink() {
+  const old = link;
+  link = lastSent = null;
+  generation++;
+  clearTimeout(liveTimer);
+  clearInterval(linkTimer);
+  preview.close();
+  return old?.stop();
 }
 
 async function toggleLink() {
   if (link) {
-    await link.stop(); link = null; clearInterval(linkTimer); showLinkStatus();
+    await unlink(); showLinkStatus();
     vscode.window.showInformationMessage("TMC++: unlinked from Desmos.");
     return;
   }
   const { port, token, code } = pairing();
-  link = new Link({ port: port + 1, token, log: (m) => output().appendLine(m) });
-  await link.start();
-  wasConnected = false;
+  const session = new Link({ port: port + 1, token, log: (m) => output().appendLine(m) });
+  link = session;
+  await session.start();
+  if (link !== session) return;
+  let client = null;
   linkTimer = setInterval(() => {
-    if (!link) return;
-    if (link.connected !== wasConnected) {
-      wasConnected = link.connected;
-      lastSent = "";
-      if (wasConnected) sendLive(vscode.window.activeTextEditor?.document, true);
+    if (link !== session) return;
+    if (link.client !== client) {
+      client = link.client;
+      lastSent = null;
+      if (client) sendLive(vscode.window.activeTextEditor?.document);
+      else preview.close();
     }
     showLinkStatus();
   }, 1000);
@@ -173,6 +209,7 @@ function activate(context) {
     statusItem,
     ...features({ language: "tmcpp" }),
     vscode.commands.registerCommand("tmcpp.linkDesmos", toggleLink),
+    vscode.commands.registerCommand("tmcpp.previewDesmos", preview.show),
     vscode.commands.registerCommand("tmcpp.pairingCode", async () => {
       const { code } = pairing();
       await vscode.env.clipboard.writeText(code);
@@ -180,15 +217,15 @@ function activate(context) {
     }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (!link || e.document !== vscode.window.activeTextEditor?.document) return;
-      clearTimeout(sendLive.timer);
-      sendLive.timer = setTimeout(() => sendLive(e.document), 500);
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(() => sendLive(e.document), 500);
     }),
-    vscode.window.onDidChangeActiveTextEditor((ed) => { if (link && ed) sendLive(ed.document); }),
-    { dispose: () => { link?.stop(); clearInterval(linkTimer); } },
+    vscode.window.onDidChangeActiveTextEditor((ed) => { if (link) sendLive(ed?.document); }),
+    { dispose: () => { unlink(); for (const timer of timers.values()) clearTimeout(timer); timers.clear(); } },
     diagnostics,
     vscode.workspace.onDidOpenTextDocument(check),
     vscode.workspace.onDidChangeTextDocument((e) => soon(e.document)),
-    vscode.workspace.onDidCloseTextDocument((doc) => diagnostics.delete(doc.uri)),
+    vscode.workspace.onDidCloseTextDocument(closeDoc),
     vscode.commands.registerCommand("tmcpp.showTmc", async () => {
       const tmc = await compiledText();
       if (tmc != null) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ content: tmc, language: "plaintext" }), { preview: true, viewColumn: vscode.ViewColumn.Beside });

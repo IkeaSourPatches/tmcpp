@@ -4,6 +4,7 @@
 
 ### Added
 
+- **TMC++: Preview Linked Desmos Graph** opens a snapshot of the paired tab beside the VS Code editor. It refreshes after successful live edits while visible and on demand. The link now distinguishes files with identical text in different directories and ignores late updates from a previous document.
 - **`local` in folders:** `local R = 140` is a hidden helper only its folder sees, renamed after the folder (`R_spherebody`), so folders can reuse helper names.
 - **`&&`, `||` and `!`** (or `and`, `or`, `not`) in conditions, restrictions and list filters. They reach Desmos as its own `and` and `or`; `!` is pushed inward and flips comparisons (`!(a > 0)` is `a <= 0`).
 - **Readable sums, products and integrals:** `sum(n^2 from n = 1 to 5)`, `product(...)`, `integral(t^2 from t = 0 to x)`, with `int` as a short form and `dx` naming the variable (`int(x^2 dx from 0 to 3)`). The parentheses show what is summed; Text Mode's `sum n=(1...5)` still works.
