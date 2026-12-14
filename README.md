@@ -270,7 +270,7 @@ TMC++ bundles its own build of DesModder's Text Mode library (`vendor/text-mode-
 
 ## Roadmap
 
-v3 (0.3.x) is the current release, and the browser extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/nhnlifghhhlmngmkmcgmhedacocnfhkn). Upcoming work includes Desmos Geometry, direct multiuser editing in the panel and richer source recovery from graphs.
+v3 (0.3.x) is the current release, now 0.3.2, and the browser extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/nhnlifghhhlmngmkmcgmhedacocnfhkn). Upcoming work includes Desmos Geometry, direct multiuser editing in the panel and richer source recovery from graphs.
 
 | Milestone | State |
 | --- | --- |
@@ -292,6 +292,7 @@ v3 (0.3.x) is the current release, and the browser extension is on the [Chrome W
 | M25 panel editor: the selection showed on the wrong rows (the cursor's row hid it), so copy and paste missed | done |
 | M26 [From graph](docs/syntax/round-trip.md#recovering-loops-in-hand-made-graphs) | numeric `for` loops with ranges or explicit values implemented. List expressions, macros and components remain planned |
 | M27 a [Desmos preview inside VS Code](#vs-code) | linked snapshots and refresh implemented. Graph interaction stays in Desmos |
+| M28 [`std/io`](docs/syntax/libraries.md#stdio-text-and-keyboards): text as geometry with `codes("...")` and `print`, an on-screen keyboard, a wrapping `TextBox`, a gamepad `Controller` and `bell` | done |
 
 ## License
 
