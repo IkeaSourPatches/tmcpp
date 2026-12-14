@@ -189,6 +189,92 @@ function domainText(item, latexToText) {
 
 const q = (s) => JSON.stringify(s);
 
+/** The bracket matching s[k], forwards for an opener and backwards for a closer; -1 if none. */
+function matching(s, k) {
+  const pairs = { "(": ")", "[": "]", "{": "}", ")": "(", "]": "[", "}": "{" };
+  const step = "([{".includes(s[k]) ? 1 : -1, self = s[k], other = pairs[self];
+  for (let j = k, d = 0; j >= 0 && j < s.length; j += step) {
+    if (s[j] === self) d++;
+    else if (s[j] === other && --d === 0) return j;
+  }
+  return -1;
+}
+
+/** Whether s has a comma, or a colon, outside every bracket. */
+const topLevel = (s, ch) => {
+  let d = 0;
+  for (const c of s) { if ("([{".includes(c)) d++; else if (")]}".includes(c)) d--; else if (c === ch && d === 0) return true; }
+  return false;
+};
+
+/**
+ * Math converted from a hand-made graph, made readable by the TMC parser. Text Mode may wrap a long
+ * statement over lines (after ~ or *, before with), which TMC++ reads as separate statements, so
+ * line breaks outside brackets are joined. Desmos also lets a restriction follow any operand
+ * (gameStart -> 1{key = p}, Reset{key = r}: the update is skipped when it fails), but TMC reads one
+ * only at the end of a statement, so the others become piecewise: X{c} -> {c: X}, which Desmos
+ * treats the same way. An update's new value conditions the whole update: {key = p: gameStart -> 1}.
+ */
+export function tidyMath(math) {
+  let s = "";
+  for (let k = 0, d = 0; k < math.length; k++) {
+    const c = math[k];
+    if ("([{".includes(c)) d++; else if (")]}".includes(c)) d--;
+    if (c === "\n" && d === 0) { s = s.trimEnd() + " "; while (/[ \t]/.test(math[k + 1] ?? "")) k++; }
+    else s += c;
+  }
+  const listy = topLevel(s, ",");
+  for (let guard = 0; guard < 1000; guard++) {
+    let lifted = false;
+    for (let k = 0, depth = 0; k < s.length; k++) {
+      const c = s[k];
+      if (c !== "{") { if ("([".includes(c)) depth++; else if (")]".includes(c) || c === "}") depth--; continue; }
+      let p = k - 1;
+      while (p >= 0 && /\s/.test(s[p])) p--;
+      const end = matching(s, k);
+      if (end < 0) return s;
+      const cond = s.slice(k + 1, end);
+      // A restriction follows an operand; a piecewise follows an operator, a comma or a bracket.
+      const restriction = p >= 0 && /[\w)\]}.]/.test(s[p]) && !/\b(for|with|and|or|in)$/.test(s.slice(0, p + 1)) && !topLevel(cond, ":");
+      if (!restriction) { depth++; continue; }
+      // At the end of a single statement TMC reads it already, as Desmos does.
+      if (depth === 0 && !listy && /^(\s*\{[^]*\})*\s*$/.test(s.slice(end + 1)) && restrictionsOnly(s.slice(end + 1))) { k = end; continue; }
+      let q = p + 1;
+      for (;;) {
+        const b = s[q - 1];
+        if (b === undefined) break;
+        if (")]}".includes(b)) { const o = matching(s, q - 1); if (o < 0) break; q = o; }
+        else if (/[\w.]/.test(b)) q--;
+        else break;
+        if (s[q] === "{") break; // a piecewise is a whole operand; nothing before it belongs to it
+      }
+      // The new value of an update: condition the whole update instead (x -> 1{c} -> {c: x -> 1}),
+      // since {c: 1} reads back as the bare restriction {c}, which an update can't take.
+      const upd = s.slice(0, q).match(/([A-Za-z][\w.]*(?:\[[^\[\]]*\])?)\s*->\s*$/);
+      if (upd) q -= upd[0].length;
+      s = `${s.slice(0, q)}{${cond.trim()}: ${s.slice(q, p + 1)}}${s.slice(end + 1)}`;
+      lifted = true;
+      break;
+    }
+    if (!lifted) return s;
+  }
+  return s;
+}
+
+/** Whether s is nothing but restrictions ({...}{...}), each one bracket-balanced. */
+function restrictionsOnly(s) {
+  let k = 0;
+  while (k < s.length) {
+    while (/\s/.test(s[k] ?? "")) k++;
+    if (k >= s.length) return true;
+    if (s[k] !== "{") return false;
+    const e = matching(s, k);
+    if (e < 0) return false;
+    k = e + 1;
+  }
+  return true;
+}
+
 /**
  * Rebuild TMC++ from a Desmos state.
  * @param {object} state      Calc.getState()
@@ -308,7 +394,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
   const mathOf = (item) => {
     const e = exprs[item.id];
     if (e?.m !== undefined && e.lh === fnv1a(item.latex)) return { math: e.m, checkMath: e.mc ?? e.m, original: true };
-    try { const math = latexToText(item.latex); return { math, checkMath: math, original: false }; }
+    try { const math = tidyMath(latexToText(item.latex)); return { math, checkMath: math, original: false }; }
     catch { warnings.push(`couldn't convert ${item.id}: ${item.latex}`); return { math: `// ${item.latex}`, original: false }; }
   };
 
@@ -316,6 +402,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     const e = exprs[item.id];
     const { math, checkMath } = mathOf(item);
     const join = (tail) => `${indent}${math}${tail ? "  " + tail : ""}`;
+    if (topLevel(checkMath ?? math, "~")) return join(""); // a regression takes no style
     const domain = domainText(item, latexToText);
     ctx.extraRaw = domain ? [domain] : [];
     const actual = styleView(item);
@@ -406,7 +493,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     const parts = [];
     if (ticker.playing) parts.push("play");
     if (ticker.minStepLatex && ticker.minStepLatex !== "0") parts.push(`${valueText(ticker.minStepLatex, latexToText)}ms`);
-    lines.push(`ticker ${latexToText(ticker.handlerLatex)}${parts.length ? " . " + parts.join(" ") : ""}`);
+    lines.push(`ticker ${tidyMath(latexToText(ticker.handlerLatex))}${parts.length ? " . " + parts.join(" ") : ""}`);
   }
   // Comments whose items were deleted in Desmos.
   const orphans = Object.entries(exprs).filter(([id, e]) => !positions.has(id) && e.comments?.length);

@@ -160,8 +160,8 @@ export function lowerActions(statements, errors, warnings, findTailStart) {
     const hint = (s) => ACTION_HINT.test(outsideStrings(s));
     let m;
     if ((m = math.match(/^ticker\s+([\s\S]+)$/))) math = `ticker ${list(m[1])}`;
-    else if ((m = math.match(new RegExp(`^(${NAME})\\s*=(?!=)\\s*([\\s\\S]+)$`))) && hint(m[2])) {
-      // A named action: step = (n++, m += 2)
+    else if ((m = math.match(new RegExp(`^(${NAME}(?:\\([^()]*\\))?)\\s*=(?!=)\\s*([\\s\\S]+)$`))) && hint(m[2])) {
+      // A named action: step = (n++, m += 2), or one that takes values: tick(d) = (t -> t + d, n++)
       const rhs = m[2].trim();
       math = `${m[1]} = ${group(rhs.startsWith("(") && matchClose(rhs, 0) === rhs.length - 1 ? rhs.slice(1, -1) : rhs)}`;
     } else if (!/^(?:folder|table|class|color|settings|component|new|import|if|else|ticker|\})\b/.test(math) && hint(math)) {

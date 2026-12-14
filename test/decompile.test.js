@@ -479,3 +479,35 @@ test("a live patch only refreshes the math and block hashes it replaced", () => 
   assert.match(source, /^y = 3x$/m);
   assert.match(warnings.join(" "), /for loop/);
 });
+
+test("from graph: restrictions on operands become piecewise TMC can read", async () => {
+  const { tidyMath } = await import("../src/decompile.js");
+  // An update's value conditions the whole update; a bare action gets a piecewise.
+  assert.equal(tidyMath("L = {g = 0: g -> 1{k = p}, R{k = r}}"), "L = {g = 0: {k = p: g -> 1}, {k = r: R}}");
+  assert.equal(tidyMath("A = a -> 0, b -> min(b + 1, 9){a = 0}"), "A = a -> 0, {a = 0: b -> min(b + 1, 9)}");
+  assert.equal(tidyMath("G = K{t > 0}, H{g = 1}{d = 0}"), "G = {t > 0: K}, {d = 0: {g = 1: H}}");
+  assert.equal(tidyMath("T(p){p.y < 20} with p = q + r"), "{p.y < 20: T(p)} with p = q + r");
+  // A restriction ending a single statement stays, as does a piecewise after an operator.
+  assert.equal(tidyMath("H = h -> 1{h = 0}"), "H = h -> 1{h = 0}");
+  assert.equal(tidyMath("polygon((0, 0), (1, 0), (1, 1)){g = 1}{a >= 1}"), "polygon((0, 0), (1, 0), (1, 1)){g = 1}{a >= 1}");
+  assert.equal(tidyMath("q = x * {g = 1}"), "q = x * {g = 1}");
+  // Text Mode's line wrapping outside brackets is joined.
+  assert.equal(tidyMath("[a, b] ~\n[1.5 ... 2.5]"), "[a, b] ~ [1.5 ... 2.5]");
+  assert.equal(tidyMath("y = f(x)\nwith x = 2"), "y = f(x) with x = 2");
+});
+
+test("from graph: sums, products, regressions, .length and dt convert from LaTeX", () => {
+  assert.equal(latexToTmc(String.raw`D\left(t\right)=\min\left(\sum_{n=1}^{4}\left\{t\left[n\right].y\ge20\ :\ 1,\ 0\right\},\ 1\right)`),
+    "D(t) = min((sum n=(1...4) ({t[n].y >= 20 : 1, 0})), 1)");
+  assert.equal(latexToTmc(String.raw`\prod_{n=1}^{3}n+1`), "(product n=(1...3) (n)) + 1");
+  assert.equal(latexToTmc(String.raw`\left[a,\ b\right]\sim\left[1.5...2.5\right]`), "[a, b] ~ [1.5...2.5]");
+  assert.equal(latexToTmc(String.raw`d_{ig}.\operatorname{length}-1`), "d_ig.length - 1");
+  assert.equal(latexToTmc(String.raw`M\left(\operatorname{dt}\right)`), "M(dt)");
+});
+
+test("from graph: a regression comes back without a style", () => {
+  const state = { version: 11, graph: { viewport: { xmin: -10, xmax: 10, ymin: -10, ymax: 10 } }, expressions: { list: [
+    { type: "expression", id: "1", color: "#6042a6", latex: String.raw`\left[a,\ b\right]\sim\left[1.5,\ 2.5\right]` }] } };
+  const { source } = decompile(state, { latexToText: latexToTmc });
+  assert.match(source, /^\[a, b\] ~ \[1\.5, 2\.5\]$/m);
+});

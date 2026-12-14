@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- **From graph on hand-made graphs:** a restriction after an operand (`x -> 1{key = p}`, `Reset{key = r}`) comes back as a piecewise TMC can read (`{key = p: x -> 1}`); Text Mode's line breaks after `~`, `*` or before `with` are joined; regressions no longer get a colour; and `\sum`, `\prod`, regressions, `list.length` and `dt` convert directly. A named action with parameters (`tick(d) = t -> t + d, n -> n + 1`) now compiles.
 - **Copy compiled TMC** in the panel now uses the same libraries and file path as Compile. A failed build leaves the clipboard intact.
 - A live patch to one expression keeps manual edits to math and loop rows elsewhere in the graph when you use **From graph**.
 - The browser extension packer handles spaces and non-ASCII checkout paths. The ZIP contains only the manifest, scripts and icons declared for this build.

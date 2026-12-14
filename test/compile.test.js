@@ -726,3 +726,9 @@ test("codes() works inside a click action", () => {
   assert.deepEqual(out.errors, []);
   assert.match(out.tmc, /onClick: t_ext -> \[72, 105\]/);
 });
+
+test("a named action that takes values is bracketed after its =", () => {
+  const out = compile("a = 0\nb = 0\nM(d) = a -> d, b -> 2", { defaultSettings: {}, watermark: false });
+  assert.deepEqual(out.errors, []);
+  assert.match(out.tmc, /^M\(d\) = \(a -> d, b -> 2\)/m);
+});

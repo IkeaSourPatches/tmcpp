@@ -9,7 +9,7 @@ const FUNCS = new Set(["sin", "cos", "tan", "csc", "sec", "cot", "sinh", "cosh",
   "ln", "log", "exp", "max", "min", "det"]);
 const KEYWORDS = new Set(["for", "with", "and", "or", "in"]);
 const SYMBOLS = { cdot: " * ", times: " * ", le: " <= ", ge: " >= ", leq: " <= ", geq: " >= ", to: " -> ",
-  ldots: "...", cdots: "...", infty: "infinity", div: " / " };
+  ldots: "...", cdots: "...", infty: "infinity", div: " / ", sim: " ~ " };
 
 function convert(src) {
   let i = 0;
@@ -97,10 +97,37 @@ function convert(src) {
       return exp === null ? ` ${n}(${inner})` : ` ${n}(${inner})^(${exp})`;
     };
     if (name === "operatorname") {
+      const member = src[i - name.length - 2] === "."; // list.\operatorname{length}: a property, not a call
       glue++; const word = arg().trim(); glue--;
+      if (member) return word;
+      if (word === "dt") return " dt "; // the ticker's time step: a value, not a function
       return KEYWORDS.has(word) ? ` ${word} ` : fn(word);
     }
-    if (name === "mathrm" || name === "text") { glue++; const w = arg(); glue--; return w; }
+    if (name === "sum" || name === "prod") {
+      // \sum_{n=1}^{4} body: the body runs to the next + - = < > , : or closing bracket at its level.
+      while (src[i] === " ") i++;
+      if (src[i] !== "_") fail(`\\${name} without bounds`);
+      i++; const lower = arg();
+      while (src[i] === " ") i++;
+      if (src[i] !== "^") fail(`\\${name} without an upper bound`);
+      i++; const upper = arg().trim();
+      const [v, lo] = lower.split("=").map((x) => x.trim());
+      if (!v || lo === undefined) fail(`\\${name} with an odd lower bound`);
+      while (src[i] === " ") i++;
+      let depth = 0, j = i;
+      for (; j < src.length; j++) {
+        const c = src[j];
+        if (src.startsWith("\\left", j) || c === "{") depth++;
+        else if (src.startsWith("\\right", j) || c === "}") { if (depth === 0) break; depth--; }
+        else if (depth === 0 && j > i && /[+\-=<>,:~]/.test(c)) break;
+        else if (depth === 0 && /^\\(le|ge|leq|geq|to|sim)\b/.test(src.slice(j))) break;
+      }
+      if (j === i) fail(`\\${name} without a body`);
+      const body = latexToTmc(src.slice(i, j));
+      i = j;
+      return ` (${name === "sum" ? "sum" : "product"} ${v}=(${lo}...${upper}) (${body}))`;
+    }
+        if (name === "mathrm" || name === "text") { glue++; const w = arg(); glue--; return w; }
     if (FUNCS.has(name)) return fn(name);
     // A Greek letter is its own factor, but a subscript belongs to it: \gamma_{1} -> gamma_1.
     if (GREEK.has(name)) return src[i] === "_" ? ` ${name}` : ` ${name} `;
