@@ -29,6 +29,19 @@ The README explains how to load the extension in Chrome. After rebuilding it, re
 
 `vendor/text-mode-core/index.js` is a build of DesModder's `text-mode-core`, because npm's copy is from 2023. Its README records the DesModder commit and the esbuild command. To update it, build from a fresh DesModder clone, replace the file, update the commit, and run `npm test`: Text Mode sometimes renames style keys (`fractionDisplay`, `domain: @{ t: ... }`), and the tests catch that. Every file imports it through `src/tmc-core.js`.
 
+## Where work belongs
+
+Four interfaces share one compiler, so the costly bugs come from two parts reading the same thing differently: a default the compiler understood but the editor didn't, or a manual edit the graph kept but From graph lost. Change the part that owns the information, then check where the parts meet.
+
+| Responsibility | Source of truth | How to check a change |
+| --- | --- | --- |
+| Language and compilation | [`src/compile.js`](src/compile.js) orders the passes; imports, expansion, actions, conditions, rewrites and naming have their own modules. [`src/tmc-core.js`](src/tmc-core.js) wraps DesModder's parser. | Compile the examples, parse their TMC and compare the output with the previous revision. Parsing alone can't show how Desmos evaluates it: use `check --runtime`. |
+| Graph round trips | [`src/meta.js`](src/meta.js) records the source and identity of each row, [`src/decompile.js`](src/decompile.js) rebuilds edited rows (From graph) and [`src/live.js`](src/live.js) decides what a live edit patches. | Test untouched, edited, moved and interleaved rows. Recompile the rebuilt source and compare its rows, math and styles with the graph. |
+| Editors and the graph link | [`src/language.js`](src/language.js) and [`src/symbols.js`](src/symbols.js) serve both the browser panel and VS Code; [`src/link.js`](src/link.js) connects local tools to the Desmos tab. | Try imported definitions, switching documents, rejected updates and slow responses. |
+| User interfaces | The [browser panel](extension/src/main.js), [VS Code](vscode/src/extension.js), the [CLI](src/cli.js) and the [MCP server](src/mcp.js). | Keep file access, browser state, arguments and presentation in their own interface, not in the shared code. |
+| Libraries and examples | [`library/std/`](library/std) holds the built-in libraries; [`examples/`](examples) holds graphs, some with a compiled `.tmc` next to them. | Edit the library source and run `npm run build:std`. The tests check the bundle and the compiled companions. |
+| Docs and releases | The [syntax guide](docs/syntax/README.md), the [build tools](tools), [CI](.github/workflows/ci.yml) and the [release guide](docs/release.md). | Run `npm run build:docs` after changing headings. For a release, check the versions in every package, the browser ZIP and the VS Code bundle. |
+
 ## Making a change
 
 - **Keep the v1 promise.** Plain TMC and older TMC++ must compile exactly as before. If a change alters what existing source means, say so in the pull request and in `CHANGELOG.md`.

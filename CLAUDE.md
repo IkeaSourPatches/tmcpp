@@ -18,6 +18,8 @@ npm run build:docs                           # regenerate the syntax contents af
 
 ## Where things are
 
+[CONTRIBUTING.md](CONTRIBUTING.md#where-work-belongs) has a table of which file owns each job and how to check a change there. Fix a problem where the information lives, not where it shows up.
+
 `src/compile.js` runs the passes in order: parse (`let`, `local` via `src/locals.js`, reserved names) → imports → enums → loop specialisation → macros → `while` → `if` → actions → components → lambdas, then a per-line loop of math rewrites (`src/rewrite.js`: restrictions, `&&`/`||`/`!` via `src/logic.js`, `sum(... from ...)`, `d/dx`, clashing bound variables), naming (`src/implicit.js`) and styles. Final checks (argument counts, names defined twice) run on the output.
 
 `substitute()` in `src/components.js` pastes values into names for components, macros, loops, enums and imports. It must leave names bound inside the text alone (sum indices, `for`, lambda parameters, `with`).
