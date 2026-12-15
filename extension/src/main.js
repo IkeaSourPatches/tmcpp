@@ -355,7 +355,7 @@ function mount(Calc, Desmos) {
     }
     return t.trim();
   };
-  const rebuild = (inferLoops = false) => decompile(Calc.getState(), { latexToText, itemToTmc: itemTmc, inferLoops });
+  const rebuild = (inferLoops = false) => decompile(Calc.getState(), { latexToText, itemToTmc: itemTmc, inferLoops, config: cfg() });
   const fromGraph = (why, inferLoops = false) => {
     const { source, warnings } = rebuild(inferLoops);
     src.value = source;

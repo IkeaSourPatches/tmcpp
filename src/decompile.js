@@ -135,7 +135,7 @@ const balanced = (s) => {
 function overrideTokens(from, to, ctx) {
   const t = [], raw = [];
   const diff = (k) => JSON.stringify(from[k]) !== JSON.stringify(to[k]);
-  const hexName = (hex) => ctx.colorNames.get(hex) ?? BUILTIN[hex] ?? null;
+  const hexName = (hex) => ctx.colorNames.get(hex) ?? ctx.palette[hex] ?? null;
   if (to.colorLatex) {
     // A colour set by an expression (c_1, rgb(...)) wins over the plain colour in Desmos.
     if (diff("colorLatex")) t.push(`#(${ctx.latexToText(to.colorLatex)})`);
@@ -300,6 +300,53 @@ function restrictionsOnly(s) {
   return true;
 }
 
+// Measured after Calc.setState: the calculator exposes #348543 in Calc.colors
+// but stores #388c46 for that green. Raw Text Mode states keep the original hex.
+function graphColor(hex, config) {
+  const color = hex?.toLowerCase();
+  return config && color === "#348543" ? "#388c46" : color;
+}
+
+// A standalone probe always starts with the first colour. Try omitting alternate
+// colours in the whole file, leaving a fixed colour between probes so one changed
+// row doesn't shift the next one's rotation. Verify the combined result as well.
+function omitAutomaticColors(lines, candidates, config, loopRows) {
+  if (!candidates.length) return;
+  function parse(source) {
+    const r = compile(source.join("\n"), { watermark: false });
+    if (r.errors.length) return null;
+    const [{ diagnostics }, state] = textToRaw(config ?? cfgNode, r.tmc);
+    if (!state || diagnostics.some((d) => d.severity === "error")) return null;
+    const rows = state.expressions.list;
+    if (rows.length !== r.items.length) return null;
+    return { rows, byLine: new Map(r.items.map((it, i) => [it.line - 1, rows[i]])) };
+  }
+  try {
+    const original = parse(lines);
+    if (!original) return;
+    const shorter = lines.slice();
+    for (const parity of [0, 1]) {
+      const batch = candidates.filter((_, i) => i % 2 === parity);
+      if (!batch.length) continue;
+      const trial = lines.slice();
+      for (const c of batch) trial[c.line] = c.bare;
+      const parsed = parse(trial);
+      if (!parsed) continue;
+      for (const c of batch) {
+        if (graphColor(parsed.byLine.get(c.line)?.color, config) === c.color) shorter[c.line] = c.bare;
+      }
+    }
+    if (!candidates.some((c) => shorter[c.line] !== lines[c.line])) return;
+    if (JSON.stringify(parse(shorter)?.rows) !== JSON.stringify(original.rows)) return;
+    for (const c of candidates) {
+      if (shorter[c.line] === lines[c.line]) continue;
+      lines[c.line] = c.bare;
+      const row = loopRows?.get(c.line);
+      if (row) row.tail = c.tail;
+    }
+  } catch { /* Keep every explicit colour if the comparison fails. */ }
+}
+
 // Without a note we can only infer a spelling. Keep numeric, short and coordinate
 // subscripts, and don't shadow a different spelling already used in the file.
 function plainNames(source) {
@@ -333,14 +380,16 @@ function plainNames(source) {
  * @param {object} opts
  * @param {(latex:string)=>string} opts.latexToText  LaTeX -> TMC math text
  * @param {(item:object)=>string} [opts.itemToTmc]   a whole raw item -> TMC text (tables, images)
+ * @param {object} [opts.config]   Live calculator Text Mode config. Omit for raw Node states.
  * @param {boolean} [opts.inferLoops]   try numeric loops on graphs without metadata
  * @returns {{ source: string, warnings: string[], fromMeta: boolean }}
  */
-export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inferLoops = false }) {
+export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inferLoops = false, config = null }) {
   const warnings = [];
   const list = state.expressions?.list ?? [];
   const found = readMeta(list);
   const meta = found?.meta ?? null;
+  const candidates = [];
   const loopRows = inferLoops && !found ? new Map() : null;
   // Math converted back from Desmos uses Desmos's names (s_coreval); give back the names as
   // written (score_val) from the table the compiler kept.
@@ -351,7 +400,9 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
   const exprs = meta?.exprs ?? {};
   const classes = meta?.classes ?? {};
   const colors = meta?.colors ?? {};
-  const ctx = { latexToText, colorNames: new Map(Object.entries(colors).map(([n, h]) => [h.toLowerCase(), n])) };
+  const palette = found ? BUILTIN : Object.fromEntries(Object.entries((config ?? cfgNode).colors)
+    .map(([n, h]) => [graphColor(h, config), n.toLowerCase()]));
+  const ctx = { latexToText, palette, colorNames: new Map(Object.entries(colors).map(([n, h]) => [h.toLowerCase(), n])) };
 
   // Header shared by every probe: the palette and classes, so tails mean the same as when written.
   const header = [
@@ -480,13 +531,19 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     }
 
     // No metadata: math plus what differs from TMC's defaults. On a TMC++ graph this item was added
-    // in Desmos, so an automatic colour is noise; on a hand-made graph every colour was chosen.
+    // in Desmos. For a hand-made graph, start explicit and check the whole file below.
     const base = probe("", checkMath);
     const from = base ? styleView(base.item) : {};
     if (meta && AUTO_COLORS.has((actual.color ?? "").toLowerCase())) { delete from.color; delete actual.color; }
-    else delete from.color; // always state the colour of a hand-made item
+    else delete from.color;
     const over = overrideTokens(from, actual, ctx);
-    const tail = [sliderText(item, latexToText), over.length ? ". " + over.join(" ") : ""].filter(Boolean).join(" ");
+    const slider = sliderText(item, latexToText);
+    const withStyle = (tokens) => [slider, tokens.length ? ". " + tokens.join(" ") : ""].filter(Boolean).join(" ");
+    const tail = withStyle(over);
+    if (!found && palette[actual.color?.toLowerCase()] && !actual.colorLatex) {
+      const bareTail = withStyle(over.slice(1));
+      candidates.push({ line: lines.length, color: actual.color.toLowerCase(), bare: join(bareTail), tail: bareTail });
+    }
     if (loopRows && !/["\n]|\d[eE][+-]?\d/.test(math)) {
       loopRows.set(lines.length, { pos: positions.get(item.id), indent, math, tail });
     }
@@ -554,6 +611,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     lines.push("", "// orphaned comments (their items were deleted in Desmos)");
     for (const [, e] of orphans) for (const c of e.comments) lines.push(`// ${c}`);
   }
+  if (!warnings.length) omitAutomaticColors(lines, candidates, config, loopRows);
   const output = loopRows && !warnings.length ? recoverLoops(lines, loopRows) : lines;
   const source = output.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
   return { source: !found && !warnings.length ? plainNames(source) : source, warnings, fromMeta: !!meta };

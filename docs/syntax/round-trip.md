@@ -19,7 +19,7 @@ The extension's **From graph** button turns a graph back into TMC++, using the m
 | math you edited in Desmos | the new math converted to TMC, with your tail |
 | a slider whose bounds you changed | regenerated `[min : max : step]` and playback tokens |
 | an item you added in Desmos | its math and any styling, without Desmos's automatic colour |
-| a graph made without TMC++ | every item with its colours (including colour variables, as `#(c_1)`), fills and other styling |
+| a graph made without TMC++ | math, fills and other styling, including `#(c_1)` for a colour variable. A fixed colour is omitted only if the rebuilt file compiles to the same colour on that row |
 | a deleted item that had comments | the comments, at the end under `// orphaned comments` |
 | a parametric's or polar curve's range (`t` from 0 to 360) | a raw block: `@{ domain: @{ t: @{ min: 0, max: 360 } } }` (`theta` for a polar curve) |
 | a component instance you haven't touched | its `new ... as ...` line, as written |

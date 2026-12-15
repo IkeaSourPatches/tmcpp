@@ -117,7 +117,7 @@ test("a graph without TMC++ metadata still decompiles", () => {
   const { source, fromMeta } = decompile(state, { latexToText: (l) => l.replace("=", " = ") });
   assert.equal(fromMeta, false);
   assert.match(source, /^settings x \[-5 : 5\] y \[-3 : 3\] no-grid$/m);
-  assert.match(source, /^y = x  \. #red dashed$/m);
+  assert.match(source, /^y = x  \. dashed$/m);
 });
 
 import { readFileSync, readdirSync } from "node:fs";
@@ -199,7 +199,52 @@ test("hand-made graphs avoid a clashing name or a spelling that changes the prog
   assert.deepEqual(graph(rebuilt).state.expressions.list.slice(1), keyword.expressions.list);
 });
 
-test("hand-made graphs keep every colour, including variable colours", () => {
+test("hand-made colours are omitted only when recompiling the whole file reproduces them", () => {
+  const { state } = graph(`a = 1 [0 : 3] . #red
+folder "Lines" {
+  y = x . #blue dashed width 3
+  y = 2x . #green
+  y = 3x . #purple
+  y = 4x . #black dotted
+  y = 5x . #black
+}
+y = 6x . #123456
+y = 7x . #red
+c_1 = rgb(12, 42, 70)
+y = 8x . #(c_1)`);
+  state.expressions.list.shift();
+  const { source, warnings } = rebuild(state);
+  assert.deepEqual(warnings, []);
+  assert.match(source, /^a = 1  \[0 : 3\]$/m);
+  assert.match(source, /^  y = x  \. dashed width 3 opacity 0\.9$/m);
+  assert.match(source, /^  y = 2 \* x$/m);
+  assert.match(source, /^  y = 3 \* x  \. #purple$/m);
+  assert.match(source, /^  y = 4 \* x  \. dotted opacity 0\.9$/m);
+  assert.match(source, /^  y = 5 \* x  \. #black$/m);
+  assert.match(source, /#123456/);
+  assert.match(source, /^y = 7 \* x$/m);
+  assert.match(source, /#\(c_1\)/);
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), state.expressions.list);
+});
+
+test("colour recovery compares the green stored after the calculator loads Text Mode output", () => {
+  const config = buildConfig({});
+  const rows = (src) => {
+    const r = compile(src);
+    assert.deepEqual(r.errors, []);
+    const [{ diagnostics }, state] = textToRaw(config, r.tmc);
+    assert.deepEqual(diagnostics, []);
+    for (const row of state.expressions.list) if (row.color === "#348543") row.color = "#388c46";
+    return desmosLoad(state);
+  };
+  const state = rows("y = x\ny = 2x\ny = 3x\ny = 4x . #green");
+  const { source } = decompile(state, { latexToText: latexToTmc, config });
+  assert.match(source, /^y = 3 \* x$/m);
+  assert.match(source, /^y = 4 \* x  \. #green$/m);
+  assert.deepEqual(rows(source).expressions.list, state.expressions.list);
+});
+
+test("hand-made graphs keep variable colours and non-default colours", () => {
   const state = { version: 11, graph: {}, expressions: { list: [
     { id: "1", type: "expression", latex: "c_{1}=\\operatorname{rgb}\\left(100,136,234\\right)" },
     { id: "2", type: "expression", latex: "\\operatorname{polygon}\\left(x_{4},y_{4}\\right)", color: "#c74440", colorLatex: "c_{1}", fill: true, fillOpacity: "1" },
@@ -209,7 +254,7 @@ test("hand-made graphs keep every colour, including variable colours", () => {
   const { source } = decompile(state, { latexToText: latexToTmc });
   assert.match(source, /^polygon\(x_4, y_4\)  \. #\(c_1\) fill 1$/m);
   assert.match(source, /^polygon\(x_5, y_5\)  \. #red fill 0\.8$/m);
-  assert.match(source, /^y = x  \. #blue$/m);
+  assert.match(source, /^y = x$/m);
   // ...and the rebuilt source compiles back to the same colours
   const r = compile(source, { defaultSettings: {}, watermark: false });
   assert.match(r.tmc, /polygon\(x_4, y_4\) @\{ color: c_1, fill: 1 \}/);
@@ -593,7 +638,7 @@ test("from graph: style values that draw the same as Desmos's defaults are left 
     item("3", "\\left(1,2\\right)", { pointSize: "8", pointOpacity: "1" }),
     item("4", "\\operatorname{polygon}\\left(\\left(0,0\\right),\\left(1,0\\right),\\left(0,1\\right)\\right)", { fillOpacity: "0.4" })] } };
   const { source } = decompile(state, { latexToText: latexToTmc });
-  assert.match(source, /^y = x\^2  \. #red$/m);
+  assert.match(source, /^y = x\^2$/m);
   assert.match(source, /^y = x\^3  \. #red width 5 opacity 0\.9$/m); // 0.9 draws lighter than the default: kept
   assert.match(source, /^\(1, 2\)  \. #red$/m);
   assert.match(source, /^polygon\(\(0, 0\), \(1, 0\), \(0, 1\)\)  \. #red$/m);
