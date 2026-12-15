@@ -103,31 +103,77 @@ function convert(src) {
       if (word === "dt") return " dt "; // the ticker's time step: a value, not a function
       return KEYWORDS.has(word) ? ` ${word} ` : fn(word);
     }
-    if (name === "sum" || name === "prod") {
-      // \sum_{n=1}^{4} body: the body runs to the next + - = < > , : or closing bracket at its level.
-      while (src[i] === " ") i++;
-      if (src[i] !== "_") fail(`\\${name} without bounds`);
-      i++; const lower = arg();
-      while (src[i] === " ") i++;
-      if (src[i] !== "^") fail(`\\${name} without an upper bound`);
-      i++; const upper = arg().trim();
-      const [v, lo] = lower.split("=").map((x) => x.trim());
-      if (!v || lo === undefined) fail(`\\${name} with an odd lower bound`);
-      while (src[i] === " ") i++;
-      let depth = 0, j = i;
-      for (; j < src.length; j++) {
-        const c = src[j];
-        if (src.startsWith("\\left", j) || c === "{") depth++;
-        else if (src.startsWith("\\right", j) || c === "}") { if (depth === 0) break; depth--; }
-        else if (depth === 0 && j > i && /[+\-=<>,:~]/.test(c)) break;
-        else if (depth === 0 && /^\\(le|ge|leq|geq|to|sim)\b/.test(src.slice(j))) break;
+    if (name === "sum" || name === "prod" || name === "int") {
+      const op = name === "sum" ? "sum" : name === "prod" ? "product" : "integral";
+      // Read the bounds of nested operators as well, so the minus in
+      // \sum_{i=1}^{4}\sum_{j=1}^{i}-j belongs to the inner body.
+      function bounds() {
+        while (src[i] === " ") i++;
+        if (src[i] !== "_") fail(`\\${name} without bounds`);
+        i++; const lower = arg().trim();
+        while (src[i] === " ") i++;
+        if (src[i] !== "^") fail(`\\${name} without an upper bound`);
+        i++; const upper = arg().trim();
+        while (src[i] === " ") i++;
+        return { lower, upper };
       }
-      if (j === i) fail(`\\${name} without a body`);
-      const body = latexToTmc(src.slice(i, j));
-      i = j;
-      return ` (${name === "sum" ? "sum" : "product"} ${v}=(${lo}...${upper}) (${body}))`;
+      const { lower, upper } = bounds();
+      // Only the first = binds the index. A piecewise lower limit can contain another.
+      let variable, lo = lower;
+      if (!upper || !lower) fail(`\\${name} with empty bounds`);
+      if (name !== "int") {
+        const index = /^([A-Za-z]\w*)\s*=\s*(.+)$/.exec(lower);
+        if (!index) fail(`\\${name} with an odd lower bound`);
+        [, variable, lo] = index;
+      }
+
+      // A sum or product ends at the next top-level +, comparison, comma, etc.
+      // An integral ends at its own differential, even in a chain like ...du dt.
+      // Scan whole commands so the d in \cdot never looks like a differential.
+      const tokens = /\\(?:left|right)(?:\\.|.)|\\(?:mathrm|operatorname)\{d\}|\\(?:[A-Za-z]+|.)|./gs;
+      const start = i;
+      tokens.lastIndex = i;
+      let depth = 0, nested = 0, end = src.length;
+      for (let m; (m = tokens.exec(src));) {
+        const t = m[0];
+        if (t.startsWith("\\left") || "([{".includes(t)) { depth++; continue; }
+        if (t.startsWith("\\right") || ")]}".includes(t)) {
+          if (!depth) { end = m.index; break; }
+          depth--;
+          continue;
+        }
+        if (depth) continue;
+        if (t === "\\sum" || t === "\\prod" || t === "\\int") {
+          i = tokens.lastIndex;
+          bounds();
+          tokens.lastIndex = i;
+          if (t === "\\int") nested++;
+          continue;
+        }
+        if (name === "int" || nested) {
+          if (m.index === i || (t !== "d" && t !== "\\mathrm{d}" && t !== "\\operatorname{d}")) continue;
+          // In x\cdot ddt the first d is the last factor of the integrand.
+          if (/(?:\\cdot|\\times|[+\-*/])\s*$/.test(src.slice(start, m.index))) continue;
+          const v = /^\s*((?:[A-Za-z]|\\[A-Za-z]+)(?:_(?:\{\w+\}|\w))?)/.exec(src.slice(tokens.lastIndex));
+          if (!v || (v[1].startsWith("\\") && !GREEK.has(v[1].slice(1).split("_")[0]))) continue;
+          tokens.lastIndex += v[0].length;
+          if (nested) { nested--; continue; }
+          variable = latexToTmc(v[1]);
+          end = m.index;
+          break;
+        }
+        if ((m.index > i && "+-=<>,:~".includes(t)) || /^\\(le|ge|leq|geq|to|sim)$/.test(t)) {
+          end = m.index;
+          break;
+        }
+      }
+      if (!variable) fail("\\int without a differential");
+      const body = latexToTmc(src.slice(start, end));
+      if (!body) fail(`\\${name} without a body`);
+      i = name === "int" ? tokens.lastIndex : end;
+      return ` ${op}(${body} from ${variable} = ${lo} to ${upper})`;
     }
-        if (name === "mathrm" || name === "text") { glue++; const w = arg(); glue--; return w; }
+    if (name === "mathrm" || name === "text") { glue++; const w = arg(); glue--; return w; }
     if (FUNCS.has(name)) return fn(name);
     // A Greek letter is its own factor, but a subscript belongs to it: \gamma_{1} -> gamma_1.
     if (GREEK.has(name)) return src[i] === "_" ? ` ${name}` : ` ${name} `;
