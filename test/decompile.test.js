@@ -699,3 +699,27 @@ test("from graph: style values that draw the same as Desmos's defaults are left 
   assert.match(source, /^\(1, 2\)  \. #red$/m);
   assert.match(source, /^polygon\(\(0, 0\), \(1, 0\), \(0, 1\)\)  \. #red$/m);
 });
+
+test("from graph: a colour changed by hand comes back, even to another palette colour", () => {
+  const { state, item } = graph("a = 2  [0 : 5]\ny = a * x^2  . width 2.5\ny = sin(2x)\ny = x\nc = rgb(0, 0, 0)\ny = a sqrt(x)\n");
+  item("y=\\operatorname{sin}\\left(2\\cdot x\\right)").color = "#fa7e19"; // orange, by hand
+  item("y=a\\cdot \\sqrt{x}").colorLatex = "c";
+  const { source } = decompile(state, { latexToText: latexToTmc });
+  assert.match(source, /^y = sin\(2x\)  \. #orange$/m);
+  assert.match(source, /^y = a sqrt\(x\)  \. #\(c\)$/m);
+  assert.match(source, /^y = x$/m); // still its automatic colour: nothing written
+  assert.match(source, /^y = a \* x\^2  \. width 2\.5$/m);
+  assert.doesNotMatch(source, /\s\.\s*$/m); // never a bare "."
+});
+
+test("from graph: graphs saved before colours were recorded keep the old palette rule", () => {
+  const r = compile("y = sin(2x)\ny = x\n", {});
+  const [, state] = textToRaw(buildConfig({}), r.tmc);
+  assignIds(state, r.items);
+  desmosLoad(state);
+  const meta = buildMeta(r, state.expressions.list, state.expressions.ticker);
+  for (const entry of Object.values(meta.exprs)) delete entry.c; // as written before this change
+  state.expressions.list.unshift(metaItem(meta));
+  state.expressions.list.find((e) => e.latex === "y=x").color = "#fa7e19";
+  assert.match(decompile(state, { latexToText: latexToTmc }).source, /^y = x$/m);
+});

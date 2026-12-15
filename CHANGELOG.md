@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- From graph keeps a colour you change by hand in Desmos, even to another palette colour (blue to orange). Graphs now record the colour each row was given when it loaded; graphs compiled before this keep the old rule, which treats any palette colour as automatic.
 - From graph writes `sum`, `product` and `integral` with the TMC++ `from … to …` syntax, including nested operations.
 - From graph omits a fixed colour in hand-made graphs only when recompiling the file gives the row the same colour.
 - From graph recovers plain names such as `list` and `score` in hand-made graphs when they are unambiguous and compile identically.

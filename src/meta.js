@@ -123,6 +123,9 @@ export function buildMeta(compiled, list, ticker = null, updates = null) {
       entry.lh = old?.lh && patch?.latex === undefined ? old.lh : fnv1a(e.latex);  // ...valid while Desmos's LaTeX still hashes to this
     }
     entry.sh = styleHash(e);
+    // The colour the row was given when the graph loaded: From graph compares with it to tell a colour
+    // Desmos picked automatically from one changed by hand, even to another palette colour.
+    if (typeof e.color === "string") entry.c = old?.c !== undefined && patch?.color === undefined ? old.c : e.color;
     if (it.block) {
       entry.b = it.block;        // the source block it came from (instance, if block, library)
       entry.ih = old?.ih && !patch ? old.ih : itemHash(e);    // ...given back as written while every item of it still hashes the same

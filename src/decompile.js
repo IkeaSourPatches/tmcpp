@@ -94,10 +94,21 @@ function changedLocal(entry, item, list) {
   return list.some((e) => e.clickableInfo?.latex?.includes(target) || e.latex?.includes(target));
 }
 
+/**
+ * Whether a row's colour is still the one it was given automatically, for a row whose source sets
+ * none. The metadata records the colour each row had when the graph loaded, so a change by hand is
+ * seen even when it picks another palette colour; older graphs fall back to "any palette colour".
+ */
+function automaticColor(entry, color) {
+  const c = (color ?? "").toLowerCase();
+  if (entry?.c !== undefined) return c === entry.c.toLowerCase();
+  return AUTO_COLORS.has(c);
+}
+
 /** Compare two style views; colour only counts when the source set one or the graph's isn't automatic. */
-function sameStyle(p, actualView) {
+function sameStyle(p, actualView, entry) {
   const a = { ...styleView(p.item) }, b = { ...actualView };
-  if (!p.explicitColor && AUTO_COLORS.has((b.color ?? "").toLowerCase())) { delete a.color; delete b.color; }
+  if (!p.explicitColor && automaticColor(entry, b.color)) { delete a.color; delete b.color; }
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -505,7 +516,10 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
   const exprLine = (item, indent) => {
     const e = exprs[item.id];
     const { math, checkMath } = mathOf(item);
-    const join = (tail) => `${indent}${math}${tail ? "  " + tail : ""}`;
+    const join = (tail) => {
+      const t = (tail ?? "").replace(/(^|\s)\.\s*$/, "").trim(); // a tail left with nothing after its "." says nothing
+      return `${indent}${math}${t ? "  " + t : ""}`;
+    };
     if (topLevel(checkMath ?? math, "~")) return join(""); // a regression takes no style
     const domain = domainText(item, latexToText);
     ctx.extraRaw = domain ? [domain] : [];
@@ -515,7 +529,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
       // A live patch can refresh the note after a manual edit on another row.
       // Compare against the written tail even if the saved style hash still matches.
       const full = probe(header, `${checkMath} ${e.tc ?? e.tail}`);
-      if (full && sameStyle(full, actual) && sliderView(full.item.slider) === sliderView(item.slider)
+      if (full && sameStyle(full, actual, e) && sliderView(full.item.slider) === sliderView(item.slider)
           && domainText(full.item, latexToText) === domain) return join(e.tail);
       // Restyled in Desmos: keep the classes, override only what changed.
       const tags = (e.tags ?? []).map((t) => `.${t}`);
@@ -523,7 +537,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
       const from = base ? styleView(base.item) : {};
       if (!base?.explicitColor) {
         delete from.color; // the probe's rotating default isn't the graph's colour
-        if (!full?.explicitColor && AUTO_COLORS.has((actual.color ?? "").toLowerCase())) delete actual.color;
+        if (!full?.explicitColor && automaticColor(e, actual.color)) delete actual.color;
       }
       const over = overrideTokens(from, actual, ctx);
       const style = tags.length ? [...tags, ...over].join(" ") : over.length ? ". " + over.join(" ") : "";
@@ -534,7 +548,7 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     // in Desmos. For a hand-made graph, start explicit and check the whole file below.
     const base = probe("", checkMath);
     const from = base ? styleView(base.item) : {};
-    if (meta && AUTO_COLORS.has((actual.color ?? "").toLowerCase())) { delete from.color; delete actual.color; }
+    if (meta && automaticColor(e, actual.color)) { delete from.color; delete actual.color; }
     else delete from.color;
     const over = overrideTokens(from, actual, ctx);
     const slider = sliderText(item, latexToText);
