@@ -616,11 +616,46 @@ test("from graph: restrictions on operands become piecewise TMC can read", async
 
 test("from graph: sums, products, regressions, .length and dt convert from LaTeX", () => {
   assert.equal(latexToTmc(String.raw`D\left(t\right)=\min\left(\sum_{n=1}^{4}\left\{t\left[n\right].y\ge20\ :\ 1,\ 0\right\},\ 1\right)`),
-    "D(t) = min((sum n=(1...4) ({t[n].y >= 20 : 1, 0})), 1)");
-  assert.equal(latexToTmc(String.raw`\prod_{n=1}^{3}n+1`), "(product n=(1...3) (n)) + 1");
+    "D(t) = min(sum({t[n].y >= 20 : 1, 0} from n = 1 to 4), 1)");
+  assert.equal(latexToTmc(String.raw`\prod_{n=1}^{3}n+1`), "product(n from n = 1 to 3) + 1");
   assert.equal(latexToTmc(String.raw`\left[a,\ b\right]\sim\left[1.5...2.5\right]`), "[a, b] ~ [1.5...2.5]");
   assert.equal(latexToTmc(String.raw`d_{ig}.\operatorname{length}-1`), "d_ig.length - 1");
   assert.equal(latexToTmc(String.raw`M\left(\operatorname{dt}\right)`), "M(dt)");
+});
+
+test("From graph writes TMC++ sums, products and integrals, preserving every row and style", () => {
+  const { state, latexToText } = graph(`y = sum(n^2 from n = 1 to 4) + 1  #blue dashed width 3
+y = product(k from k = -2 to floor(x) + 1)  #red dotted opacity 0.7
+y = integral(t^2 from t = 1/2 to x + 1) * 3  #purple width 5
+y = sum(product(k from k = 1 to n) from n = {x = 1: 2, 3} to 6)  #orange
+y = integral(integral(u*t from u = 0 to t) from t = 0 to x)  #blue
+y = integral(sin(theta) from theta = 0 to pi)  #red
+y = integral(t_1 from t_1 = 0 to 1)  #green
+y = sum(sum(-j from j = 1 to i) from i = 1 to 4) + 2  #green
+y = integral(d from t = 0 to 2)  #blue
+y = integral(x*d from t = 0 to 2)  #orange`);
+  state.expressions.list.shift(); // no source note to supply the spelling
+  const { source, warnings, fromMeta } = decompile(state, { latexToText });
+  assert.equal(fromMeta, false);
+  assert.deepEqual(warnings, []);
+  assert.match(source, /sum\(n\^2 from n = 1 to 4\) \+ 1/);
+  assert.match(source, /product\(k from k = -2 to floor\(x\) \+ 1\)/);
+  assert.match(source, /integral\(t\^2 from t = 1 \/ 2 to x \+ 1\) \* 3/);
+  assert.match(source, /sum\(product\(k from k = 1 to n\) from n = /);
+  assert.match(source, /integral\(integral\(u \* t from u = 0 to t\) from t = 0 to x\)/);
+  assert.match(source, /integral\(x \* d from t = 0 to 2\)/);
+  assert.match(source, /sum\(sum\(-j from j = 1 to i\) from i = 1 to 4\) \+ 2/);
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), state.expressions.list);
+});
+
+test("From graph recovers an edited integral but keeps untouched Text Mode as written", () => {
+  const { state, latexToText, item } = graph("y = sum n=(1...4) n  #blue\ny = x  #red dashed width 4");
+  item("y=x").latex = String.raw`y=\int_{0}^{x}t^{2}dt`;
+  const { source, warnings } = decompile(state, { latexToText });
+  assert.deepEqual(warnings, []);
+  assert.match(source, /^y = sum n=\(1\.\.\.4\) n  #blue$/m);
+  assert.match(source, /^y = integral\(t\^2 from t = 0 to x\)  #red dashed width 4$/m);
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), state.expressions.list.slice(1));
 });
 
 test("from graph: a regression comes back without a style", () => {

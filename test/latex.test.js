@@ -39,7 +39,7 @@ for (const [latex, want] of CASES) {
 }
 
 test("unknown commands throw so callers can fall back", () => {
-  assert.throws(() => latexToTmc("\\int_{0}^{1}x\\ dx"), /unsupported/);
+  assert.throws(() => latexToTmc("\\unknown{x}"), /unsupported/);
 });
 
 test("every converted expression compiles back to the same LaTeX", () => {
@@ -84,4 +84,11 @@ test("adjacent letters are separate variables, except in subscripts and names", 
   assert.equal(latexToTmc("B\\left(P_{10},t\\right)=\\left(1-t\\right)P_{10}+tP_{11}"), "B(P_10, t) = (1 - t)P_10 + t P_11");
   assert.equal(latexToTmc("a_{nim}=1"), "a_nim = 1");
   assert.equal(latexToTmc("\\frac{m}{1.2a}"), "m / (1.2a)");
+});
+
+test("From graph reads integrals up to their own differential", () => {
+  assert.equal(latexToTmc(String.raw`\int_{0}^{1}x\ dx+1`), "integral(x from x = 0 to 1) + 1");
+  assert.equal(latexToTmc(String.raw`\int_{0}^{\pi}t\,\mathrm{d}t`), "integral(t from t = 0 to pi)");
+  assert.equal(latexToTmc(String.raw`\int_{0}^{1}\int_{0}^{t}u\cdot tdudt`), "integral(integral(u * t from u = 0 to t) from t = 0 to 1)");
+  assert.throws(() => latexToTmc(String.raw`\int_{0}^{1}x`), /without a differential/);
 });

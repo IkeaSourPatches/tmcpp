@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- From graph writes `sum`, `product` and `integral` with the TMC++ `from … to …` syntax, including nested operations.
 - From graph omits a fixed colour in hand-made graphs only when recompiling the file gives the row the same colour.
 - From graph recovers plain names such as `list` and `score` in hand-made graphs when they are unambiguous and compile identically.
 - From graph keeps a component's `new` line after clicks or drags change its local values. Recompiling resets those values to their initial settings.
