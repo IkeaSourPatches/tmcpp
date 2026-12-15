@@ -161,6 +161,44 @@ test("old slider settings on non-sliders are ignored", () => {
   assert.match(source, /^C = 0  \[0 : 1\]$/m);
 });
 
+test("hand-made graphs recover unambiguous names throughout math and styles", () => {
+  const { state } = graph(`l_ist = [1, 2]
+s_core = l_ist[1]
+P_1 = (s_core, 0) . #purple point 9 click(s_core -> s_core + 1) label "s_core \${s_core}"
+a_0 = 2
+x_{kbd} = 3
+y = s_core + a_0 + x_{kbd} . #blue width 5
+s_in = 3`);
+  state.expressions.list.shift();
+  const { source, warnings } = rebuild(state);
+  assert.deepEqual(warnings, []);
+  assert.match(source, /^list = \[1, 2\]/m);
+  assert.match(source, /^score = list\[1\]/m);
+  assert.match(source, /^P_1 = \(score, 0\)/m);
+  assert.match(source, /click\(score -> score \+ 1\)/);
+  assert.ok(source.includes('label "s_core ${score}"'));
+  assert.match(source, /^y = score \+ a_0 \+ x_\{kbd\}/m);
+  assert.match(source, /^s_in = 3/m); // sin is a built-in
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), state.expressions.list);
+});
+
+test("hand-made graphs avoid a clashing name or a spelling that changes the program", () => {
+  const { state } = graph("s_core = 2\nf(score) = s_core + score\nl_ist = [1, 2]");
+  state.expressions.list.shift();
+  // A converter can return a plain name in another scope. Joining both would shadow it.
+  const { source } = decompile(state, { latexToText: (latex) => latex.startsWith("f")
+    ? "f(score) = s_core + score" : latexToTmc(latex) });
+  assert.match(source, /^s_core = 2/m);
+  assert.match(source, /^list = /m);
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), state.expressions.list);
+
+  const keyword = graph("t_icker = 1").state;
+  keyword.expressions.list.shift();
+  const rebuilt = rebuild(keyword).source;
+  assert.match(rebuilt, /^t_icker = 1/m);
+  assert.deepEqual(graph(rebuilt).state.expressions.list.slice(1), keyword.expressions.list);
+});
+
 test("hand-made graphs keep every colour, including variable colours", () => {
   const state = { version: 11, graph: {}, expressions: { list: [
     { id: "1", type: "expression", latex: "c_{1}=\\operatorname{rgb}\\left(100,136,234\\right)" },
@@ -231,7 +269,7 @@ test("a slider with only a max, and a parametric's t range, survive From graph",
       parametricDomain: { min: "", max: "360" } }, // Desmos writes an untouched min as ""
   ] } };
   const { source } = decompile(state, { latexToText: latexToTmc });
-  assert.match(source, /^a_nim = 56\.595  \[ : 3532\.91\] \. forever/m);
+  assert.match(source, /^anim = 56\.595  \[ : 3532\.91\] \. forever/m);
   assert.match(source, /domain: @\{ t: @\{ min: 0, max: 360 \} \}/);
   const r = compile(source, { defaultSettings: {}, watermark: false });
   assert.deepEqual(r.errors, []);
