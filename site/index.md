@@ -2,9 +2,11 @@
 layout: home
 
 hero:
-  name: TMC++
   text: Desmos graphs as code.
   tagline: A language that compiles to Desmos through DesModder's Text Mode — components, loops, macros, lambdas, libraries and readable maths.
+  image:
+    src: /svg/tmcpp-icon.svg
+    alt: The TMC++ logo, a cosine wave forming the m on a Desmos grid
   actions:
     - theme: brand
       text: Install for Chrome

@@ -2,3 +2,30 @@
 .vp-doc:has(.hero-demo) {
   max-width: 960px;
 }
+
+/* Brand colours from the logo kit (design/logo/kit/GUIDELINES.md): navy, with the grid blues. */
+:root {
+  --vp-c-brand-1: #1d3557;
+  --vp-c-brand-2: #28497a;
+  --vp-c-brand-3: #1d3557;
+  --vp-c-brand-soft: rgba(29, 53, 87, 0.12);
+}
+.dark {
+  --vp-c-brand-1: #8fb0dd;
+  --vp-c-brand-2: #6d92c6;
+  --vp-c-brand-3: #4f74a8;
+  --vp-c-brand-soft: rgba(79, 116, 168, 0.18);
+}
+
+/* The docs fence TMC++ as `js` (for the tests); label it as what it is. */
+.vp-doc div.language-tmcpp > span.lang { font-size: 0; }
+.vp-doc div.language-tmcpp > span.lang::after { content: "tmc++"; font-size: 12px; }
+
+/* Each syntax page opens with a row of links to every page, for reading on GitHub. The sidebar
+   does that job here. The README page's first paragraph is prose, so only a row that starts
+   with the link back to the contents is hidden. */
+.vp-doc h1 + p:has(> a:first-child[href*="README"]),
+.vp-doc h1 + p:has(> a:first-child[href*="README"]) + hr { display: none; }
+
+/* The hero logo: the icon tile at a sensible size. */
+.VPHero .image-src { max-width: 220px; max-height: 220px; border-radius: 22%; }

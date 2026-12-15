@@ -39,6 +39,26 @@ const syntaxSidebarItems = [
 // site, so rewrite those relative links to GitHub; `.md` links stay internal.
 const REPO = 'https://github.com/IkeaSourPatches/tmcpp'
 
+// The logo kit (design/logo/kit) is the site's public folder, so the favicons and wordmarks are
+// served straight from the files the logo was built into, not from copies: /web/favicon.svg,
+// /svg/tmcpp-wordmark.svg and so on. See design/logo/kit/GUIDELINES.md for which file goes where.
+const logoKit = path.join(process.cwd(), 'design', 'logo', 'kit')
+
+/** Highlight the docs' `js` fences as TMC++ (they all are: the tests compile each one). */
+function tmcppFences(md: any): void {
+  md.core.ruler.push('tmcpp_fences', (state: any) => {
+    for (const token of state.tokens) if (token.type === 'fence' && /^js\b/.test(token.info)) token.info = token.info.replace(/^js/, 'tmcpp')
+  })
+}
+
+// TMC++ code is highlighted with the VS Code extension's own grammar. The docs fence it as `js`
+// (the tests compile every js block), so on the site `js` means TMC++.
+const tmcppGrammar = {
+  ...JSON.parse(readFileSync(path.join(process.cwd(), 'vscode', 'syntaxes', 'tmcpp.tmLanguage.json'), 'utf8')),
+  name: 'tmcpp',
+  aliases: ['tmc++'],
+}
+
 function githubFileLinks(md: any): void {
   md.core.ruler.push('tmcpp_github_file_links', (state: any) => {
     const sourceDir = state.env?.realPath
@@ -102,13 +122,28 @@ export default defineConfig({
   ],
   rewrites,
 
+  head: [
+    ['link', { rel: 'icon', href: `${base}web/favicon.ico`, sizes: '48x48' }],
+    ['link', { rel: 'icon', href: `${base}web/favicon.svg`, type: 'image/svg+xml' }],
+    ['link', { rel: 'apple-touch-icon', href: `${base}web/apple-touch-icon.png` }],
+    ['meta', { name: 'theme-color', content: '#1d3557' }],
+  ],
+
+  vite: { publicDir: logoKit },
+
   markdown: {
     anchor: { slugify: slug },
     headers: { slugify: slug },
-    config: githubFileLinks,
+    config: (md: any) => { githubFileLinks(md); tmcppFences(md) },
+    languages: [tmcppGrammar as any],
   },
 
   themeConfig: {
+    // The wordmark already spells the name, so no title text beside it (GUIDELINES: don't retype it).
+    logo: { light: '/svg/tmcpp-wordmark.svg', dark: '/svg/tmcpp-wordmark-reversed.svg', alt: 'TMC++' },
+    siteTitle: false,
+    outline: [2, 3],
+
     nav: [
       { text: 'Home', link: '/' },
       { text: 'Syntax', link: '/syntax/README' },
