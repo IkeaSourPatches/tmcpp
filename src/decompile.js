@@ -11,7 +11,8 @@ import { buildConfig, textToRaw } from "./tmc-core.js";
 import { compile, isWatermarkSeed } from "./compile.js";
 import { readMeta, fnv1a, itemHash, META_ID } from "./meta.js";
 import { recoverLoops } from "./recover-loops.js";
-import { substitute } from "./components.js";
+import { identifiers, substitute } from "./components.js";
+import { desmosName } from "./implicit.js";
 
 const AUTO_COLORS = new Set(["#c74440", "#2d70b3", "#388c46", "#348543", "#6042a6", "#fa7e19", "#000000"]); // #348543: text-mode-core's own green, used when it isn't given Desmos's colours
 const BUILTIN = { "#c74440": "red", "#2d70b3": "blue", "#388c46": "green", "#6042a6": "purple", "#fa7e19": "orange", "#000000": "black" };
@@ -299,6 +300,33 @@ function restrictionsOnly(s) {
   return true;
 }
 
+// Without a note we can only infer a spelling. Keep numeric, short and coordinate
+// subscripts, and don't shadow a different spelling already used in the file.
+function plainNames(source) {
+  const names = new Set(identifiers(source));
+  const replacements = new Map();
+  for (const name of names) {
+    if (!/^[a-z]_[a-zA-Z]{2,}$/.test(name)) continue;
+    const plain = name.replace("_", "");
+    if (/^[xyz]_/.test(name)) replacements.set(name, name[0] + "_{" + name.slice(2) + "}");
+    else if (!names.has(plain) && desmosName(plain) === name && desmosName(plain, true) === name) {
+      replacements.set(name, plain);
+    }
+  }
+  if (!replacements.size) return source;
+  try {
+    const before = compile(source, { watermark: false });
+    if (before.errors.length) return source;
+    // The compiler also sees aliases such as sc_ore and references in interpolations.
+    for (const name of Object.keys(before.names)) replacements.delete(name);
+    const renamed = substitute(source, (name) => replacements.get(name));
+    if (renamed === source) return source;
+    const after = compile(renamed, { watermark: false });
+    if (!after.errors.length && after.tmc === before.tmc) return renamed;
+  } catch { /* Preserve the original spelling if the file can't be checked. */ }
+  return source;
+}
+
 /**
  * Rebuild TMC++ from a Desmos state.
  * @param {object} state      Calc.getState()
@@ -527,5 +555,6 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     for (const [, e] of orphans) for (const c of e.comments) lines.push(`// ${c}`);
   }
   const output = loopRows && !warnings.length ? recoverLoops(lines, loopRows) : lines;
-  return { source: output.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n", warnings, fromMeta: !!meta };
+  const source = output.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  return { source: !found && !warnings.length ? plainNames(source) : source, warnings, fromMeta: !!meta };
 }
