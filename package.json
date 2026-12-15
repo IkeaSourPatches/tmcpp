@@ -54,7 +54,9 @@
     "dev": "node tools/dev.js",
     "build:vscode": "node tools/build-vscode.js",
     "pack": "node tools/pack.js",
-    "preview": "node tools/preview.js"
+    "preview": "node tools/preview.js",
+    "site:dev": "vitepress dev site",
+    "site:build": "vitepress build site"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -66,7 +68,8 @@
     "@codemirror/view": "^6.43.15",
     "@lezer/highlight": "^1.2.5",
     "esbuild": "0.28.2",
-    "playwright-core": "1.65.1"
+    "playwright-core": "1.65.1",
+    "vitepress": "^1.6.3"
   },
   "publishConfig": {
     "access": "public"
