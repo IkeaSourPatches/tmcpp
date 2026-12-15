@@ -1,0 +1,4 @@
+/* Widen the homepage content so the code + image demo can sit side by side. */
+.vp-doc:has(.hero-demo) {
+  max-width: 960px;
+}

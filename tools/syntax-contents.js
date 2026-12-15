@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // The contents of the syntax reference: every heading of every page, linked, written into
 // docs/syntax/README.md between the contents markers. npm run build:docs
 // test/docs.test.js fails when the list is out of date or a link in the docs points nowhere.
