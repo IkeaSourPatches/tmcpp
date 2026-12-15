@@ -277,6 +277,41 @@ test("M8: intact instances, if blocks and definitions come back as written", () 
   same(source, M8);
 });
 
+test("From graph keeps the typewriter instance when its Shift, Caps and cursor values change", () => {
+  const src = readFileSync("examples/typewriter.tmcpp", "utf8");
+  const { state, item } = graph(src);
+  // Typing edits the caller's text as well. Only instance-local state resets on recompile.
+  state.expressions.list.find((e) => e.latex?.startsWith("t_{ext}=")).latex = "t_{ext}=\\left[65\\right]";
+  const expected = structuredClone(state.expressions.list.slice(1));
+  item("s_{hiftkeys}=0").latex = "s_{hiftkeys}=1";
+  item("c_{apskeys}=0").latex = "c_{apskeys}=1";
+  item("c_{ursorkeys}=0").latex = "c_{ursorkeys}=1";
+  const { source, warnings } = rebuild(state);
+  assert.deepEqual(warnings, []);
+  assert.match(source, /^new FullKeyboard\(text, .* as keys$/m);
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), expected);
+});
+
+test("a list instance stays intact when a click replaces its initializer with values", () => {
+  const src = "component C(i) {\n  m = 0\n  (i, 0) . click(m -> m + i)\n}\nnew C(i) for i = [1...3] as cs";
+  const { state } = graph(src);
+  const expected = structuredClone(state.expressions.list.slice(1));
+  state.expressions.list.find((e) => e.latex?.startsWith("m_{cs}=")).latex = "m_{cs}=\\left[0,2,0\\right]";
+  const { source, warnings } = rebuild(state);
+  assert.deepEqual(warnings, []);
+  assert.match(source, /^new C\(i\) for .* as cs$/m);
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), expected);
+});
+
+test("a changed value cannot mask an edited local formula, name or style", () => {
+  const src = "component Button() {\n  n = 0 . hidden\n  (0,0) . click(n -> n + 1)\n}\nnew Button() as k";
+  for (const edit of [{ latex: "n_{k}=1+2" }, { latex: "m_{k}=1" }, { latex: "n_{k}=1", color: "#abcd12" }]) {
+    const { state, item } = graph(src);
+    Object.assign(item("n_{k}=0"), edit);
+    assert.match(rebuild(state).warnings.join("\n"), /'k' was edited/);
+  }
+});
+
 test("M8: an edited instance or if block comes back expanded, with a warning", () => {
   const { state, item } = graph(M8);
   item("d_{s2}=\\left(3,3\\right)-\\left(0,2\\right)").latex = "d_{s2}=\\left(5,5\\right)";
