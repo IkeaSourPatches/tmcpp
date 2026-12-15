@@ -24,11 +24,15 @@ const STYLE_KEYS = [
   "label", "showLabel", "labelSize", "labelOrientation", "labelAngle", "suppressTextOutline",
   "interactiveLabel", "editableLabelMode", "displayEvaluationAsFraction",
 ];
-// Values Desmos drops on load, so missing == these.
+// What a missing key means, so a value Desmos stored that draws the same as leaving it out is not
+// written back. Checked by rendering both in Desmos: width 2.5, line and point opacity 1, point size 8
+// and fill 0.4 draw the same as missing; line opacity 0.9 (which the style menu can store) and point
+// size 9 do not, so those stay.
 const DEFAULTS = {
   hidden: false, secret: false, suppressTextOutline: false, interactiveLabel: false,
   displayEvaluationAsFraction: false, lineStyle: "SOLID", pointStyle: "POINT",
   labelOrientation: "default", labelSize: "1", labelAngle: "0",
+  lineWidth: "2.5", lineOpacity: "1", pointSize: "8", pointOpacity: "1", fillOpacity: "0.4",
 };
 
 const isInvisibleFill = (x) => typeof x === "string" && /^\(?\s*(1\s*(\\cdot|\*)\s*10\^\{-7\}|0\.0000001|1e-7)\s*\)?$/.test(x.trim());
@@ -38,7 +42,7 @@ export function styleView(item) {
   const v = {};
   for (const k of STYLE_KEYS) {
     const val = item[k] ?? DEFAULTS[k];
-    if (val !== undefined) v[k] = typeof val === "number" ? String(val) : val;
+    if (val !== undefined) v[k] = typeof val === "number" || (typeof val === "string" && /^-?\d*\.?\d+$/.test(val)) ? String(Number(val)) : val;
   }
   if (v.lines === false) { delete v.lineWidth; delete v.lineOpacity; delete v.lineStyle; }
   // No fill and TMC++'s invisible fill (fill 0 compiles to 1e-7) both read back as fill 0.

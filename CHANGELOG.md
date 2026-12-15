@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- From graph no longer writes style values that draw exactly like Desmos's defaults (width 2.5, line and point opacity 1, point size 8, fill 0.4) when Desmos stores them. Values that look different, such as the line opacity 0.9 the style menu can store, are still kept.
+
 ## 0.3.2 (2026-12-14)
 
 ### Added

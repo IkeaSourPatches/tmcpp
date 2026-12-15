@@ -409,10 +409,10 @@ function handMade(rows) {
 test("loop recovery respects folder boundaries and preserves subscripts, coefficients and styles", () => {
   const source = handMade([
     { id: "f", type: "folder", title: "Points", collapsed: true },
-    ...[1, 2, 3, 4].map((n) => ({ folderId: "f", latex: `P_{${n}}=\\left(${n},0\\right)`, pointSize: "8" })),
+    ...[1, 2, 3, 4].map((n) => ({ folderId: "f", latex: `P_{${n}}=\\left(${n},0\\right)`, pointSize: "12" })),
     "y=7x", "y=5x", "y=3x",
   ]);
-  assert.match(source, /folder "Points" collapsed \{\n  for i in \[1\.\.\.4\] \{\n    P_\{i\} = \(i, 0\)  \. #blue point 8\n  \}\n\}/);
+  assert.match(source, /folder "Points" collapsed \{\n  for i in \[1\.\.\.4\] \{\n    P_\{i\} = \(i, 0\)  \. #blue point 12\n  \}\n\}/);
   assert.match(source, /for i in \[7, 5 \.\.\. 3\] \{\n  y = i x  \. #blue/);
 });
 
@@ -510,4 +510,18 @@ test("from graph: a regression comes back without a style", () => {
     { type: "expression", id: "1", color: "#6042a6", latex: String.raw`\left[a,\ b\right]\sim\left[1.5,\ 2.5\right]` }] } };
   const { source } = decompile(state, { latexToText: latexToTmc });
   assert.match(source, /^\[a, b\] ~ \[1\.5, 2\.5\]$/m);
+});
+
+test("from graph: style values that draw the same as Desmos's defaults are left out", () => {
+  const item = (id, latex, extra) => ({ type: "expression", id, color: "#c74440", latex, ...extra });
+  const state = { version: 11, graph: { viewport: { xmin: -10, xmax: 10, ymin: -10, ymax: 10 } }, expressions: { list: [
+    item("1", "y=x^{2}", { lineWidth: "2.5", lineOpacity: "1" }),
+    item("2", "y=x^{3}", { lineWidth: "5", lineOpacity: "0.9" }),
+    item("3", "\\left(1,2\\right)", { pointSize: "8", pointOpacity: "1" }),
+    item("4", "\\operatorname{polygon}\\left(\\left(0,0\\right),\\left(1,0\\right),\\left(0,1\\right)\\right)", { fillOpacity: "0.4" })] } };
+  const { source } = decompile(state, { latexToText: latexToTmc });
+  assert.match(source, /^y = x\^2  \. #red$/m);
+  assert.match(source, /^y = x\^3  \. #red width 5 opacity 0\.9$/m); // 0.9 draws lighter than the default: kept
+  assert.match(source, /^\(1, 2\)  \. #red$/m);
+  assert.match(source, /^polygon\(\(0, 0\), \(1, 0\), \(0, 1\)\)  \. #red$/m);
 });
