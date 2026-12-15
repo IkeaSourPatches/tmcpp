@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `new X(...) as k collapsed` starts the instance folder closed. From graph keeps `collapsed` on the `new` line.
+
 ### Fixed
 
 - From graph writes `sum`, `product` and `integral` with the TMC++ `from … to …` syntax, including nested operations.

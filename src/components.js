@@ -202,7 +202,7 @@ export function assigned(text) {
 /** Where an instance tail may start: a style token, a class, raw @{ }, a label or click. */
 const isTail = (s) => s === "" || /^(\.|#|@\{|label\b|click\(|click-label\b)/.test(s);
 
-/** Parse `new Name(args) [as name] [tail]`. Returns { comp, args, name, tail } or { error }. */
+/** Parse `new Name(args) [for ...] [as name [collapsed]] [tail]`. */
 function parseNew(text) {
   const m = text.match(/^new\s+([A-Za-z][A-Za-z0-9_]*)\s*\(/);
   if (!m) return { error: "Malformed instance; expected: new Name(args) as name" };
@@ -225,11 +225,11 @@ function parseNew(text) {
     if (!/^[A-Za-z][A-Za-z0-9_]*\s*=/.test(forText)) return { error: "Expected 'for name = [list]' after the instance" };
   }
   let name = null;
-  const am = after.match(/^as\s+([A-Za-z][A-Za-z0-9_]*)\b\s*/);
+  const am = after.match(/^as\s+([A-Za-z][A-Za-z0-9_]*)\b(?:\s+(collapsed)\b)?\s*/);
   if (am) { name = am[1]; after = after.slice(am[0].length).trim(); }
   else if (/^as\b/.test(after)) return { error: "Expected a name after 'as'" };
   if (!isTail(after)) return { error: `Unexpected '${after.split(/\s/)[0]}' after the instance; a style tail starts with '.'` };
-  return { comp: m[1], args: splitArgs(text.slice(open + 1, close)), name, tail: after, forText };
+  return { comp: m[1], args: splitArgs(text.slice(open + 1, close)), name, collapsed: !!am?.[2], tail: after, forText };
 }
 
 /** Split a line into math and style tail (the tail starts at " . ", " .class", " #", " @{", label, click). */
@@ -569,6 +569,7 @@ export function expandComponents(statements, errors, warnings) {
     }
     const inst = plan(comp, bound, key, title, n.tail, st.line, n.forText);
     inst.name = n.name;
+    inst.collapsed = n.collapsed;
     if (n.name) instances.set(n.name, inst);
     plans.set(st, inst);
   }
@@ -660,7 +661,7 @@ export function expandComponents(statements, errors, warnings) {
       out.push(instances.size ? { ...st, text: substitute(st.text, () => undefined, memberFor(null, st.line)) } : st);
       continue;
     }
-    if (depth === 0) out.push({ text: `folder ${JSON.stringify(inst.title)} {`, line: st.line, comments: st.comments, instance: inst.key });
+    if (depth === 0) out.push({ text: `folder ${JSON.stringify(inst.title)}${inst.collapsed ? " collapsed" : ""} {`, line: st.line, comments: st.comments, instance: inst.key });
     for (const def of inst.list?.defs ?? []) out.push({ text: `${def} . hidden`, line: st.line, comments: [], instance: inst.key });
     emitBody(inst, [], inst.key);
     if (depth === 0) out.push({ text: "}", line: st.line, comments: [], instance: inst.key });

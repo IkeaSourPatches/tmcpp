@@ -20,7 +20,7 @@ component Spring(A, B, coils = 8) {
 
 Q = (5, 3)  . drag xy
 new Spring((0, 0), (4, 1)) as s1
-new Spring((0, 2), Q, coils = 12) as s2  . #red
+new Spring((0, 2), Q, coils = 12) as s2 collapsed  . #red
 stretch = distance(s2.A, s2.B) - distance(s1.A, s1.B)
 ```
 
@@ -51,7 +51,9 @@ Locals are the names a body defines (`d = ...`, `f(u) = ...`). Each instance get
 
 Sliders and click actions inside a body belong to each instance: `k = 1 [0 : 5]` gives every instance its own slider, and `click(n -> n + 1)` updates that instance's `n`.
 
-An instance inside a folder puts its lines straight into that folder (Desmos has no folders in folders).
+Write `collapsed` after the instance name and before any style tail, as in `new Spring(A, B) as s1 collapsed . #red`. This starts the folder closed and leaves the graph visible. From graph preserves the flag on an untouched instance.
+
+Only an instance that creates a folder can collapse it. An instance inside a folder puts its lines straight into that folder (Desmos has no folders in folders).
 
 Convention, not rule: component names start uppercase (`Spring`), class names lowercase (`.spring`). Breaking either gives a warning.
 
