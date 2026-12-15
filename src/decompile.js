@@ -73,6 +73,26 @@ function probe(header, statement) {
   return { item, explicitColor: /\bcolor:/.test(lastLine) };
 }
 
+// Desmos writes a click, drag or slider value into the assignment's LaTeX. Recreate the
+// original assignment from the note and put back just that value for the hash check. This
+// works with existing notes and still catches renamed locals, formulas and style edits.
+const number = String.raw`-?(?:\d+(?:\.\d*)?|\.\d+)`;
+const value = `(?:${number}|\\(${number},${number}\\))`;
+const literal = new RegExp(`^(?:${value}|\\[(?:${value}(?:,${value})*)?\\])$`);
+const isValue = (rhs) => literal.test(rhs.replace(/\\(?:left|right)|\s/g, ""));
+
+function changedLocal(entry, item, list) {
+  const math = entry.mc ?? entry.m;
+  const match = /^([A-Za-z]_\{[A-Za-z0-9]+\}=)(.+)$/.exec(item.latex ?? "");
+  if (!match || !math || !isValue(match[2])) return false;
+  const original = probe("", math)?.item.latex;
+  if (!original?.startsWith(match[1]) || entry.ih !== itemHash({ ...item, latex: original })) return false;
+  if (isValue(original.slice(match[1].length))) return true;
+  // A list instance can start with a comprehension, then receive a list on click.
+  const target = match[1].slice(0, -1) + "\\to";
+  return list.some((e) => e.clickableInfo?.latex?.includes(target) || e.latex?.includes(target));
+}
+
 /** Compare two style views; colour only counts when the source set one or the graph's isn't automatic. */
 function sameStyle(p, actualView) {
   const a = { ...styleView(p.item) }, b = { ...actualView };
@@ -361,7 +381,8 @@ export function decompile(state, { latexToText: fromLatex, itemToTmc = null, inf
     const start = positions.get(ids[0]);
     intact.set(key, ids.every((id, i) => {
       const pos = positions.get(id);
-      return pos !== undefined && (!consecutive || pos === start + i) && exprs[id].ih === itemHash(list[pos]);
+      if (pos === undefined || (consecutive && pos !== start + i)) return false;
+      return exprs[id].ih === itemHash(list[pos]) || (key.startsWith("i:") && changedLocal(exprs[id], list[pos], list));
     }));
   }
   const warned = new Set(), given = new Set();
