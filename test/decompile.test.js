@@ -360,6 +360,27 @@ test("M8: intact instances, if blocks and definitions come back as written", () 
   same(source, M8);
 });
 
+test("collapsed sets only the instance folder flag and survives From graph with the style tail", () => {
+  const dot = "component Dot(P) {\n  n = 0\n  P . click(n -> n + 1)\n}";
+  const calls = [
+    "new Dot((1, 2)) as k collapsed",
+    "new Dot((3, 4)) as big collapsed . #red point 12",
+    "new Dot((i, 0)) for i = [1...3] as row collapsed #blue",
+    "new Dot((5, 6)) as collapsed . #green",
+    "new Dot((7, 8))",
+  ].join("\n");
+  const { state } = graph(dot + "\n" + calls);
+  const expected = graph(dot + "\n" + calls.replace(/(as \w+) collapsed/g, "$1")).state.expressions.list.slice(1);
+  for (const row of expected) {
+    if (row.type === "folder" && ["k", "big", "row"].includes(row.title)) row.collapsed = true;
+  }
+  assert.deepEqual(state.expressions.list.slice(1), expected);
+  const { source, warnings } = rebuild(state);
+  assert.deepEqual(warnings, []);
+  assert.ok(source.includes(calls), source);
+  assert.deepEqual(graph(source).state.expressions.list.slice(1), expected);
+});
+
 test("From graph keeps the typewriter instance when its Shift, Caps and cursor values change", () => {
   const src = readFileSync("examples/typewriter.tmcpp", "utf8");
   const { state, item } = graph(src);
