@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- From graph omits a fixed colour in hand-made graphs only when recompiling the file gives the row the same colour.
 - From graph recovers plain names such as `list` and `score` in hand-made graphs when they are unambiguous and compile identically.
 - From graph keeps a component's `new` line after clicks or drags change its local values. Recompiling resets those values to their initial settings.
 - From graph no longer writes style values that draw exactly like Desmos's defaults (width 2.5, line and point opacity 1, point size 8, fill 0.4) when Desmos stores them. Values that look different, such as the line opacity 0.9 the style menu can store, are still kept.
