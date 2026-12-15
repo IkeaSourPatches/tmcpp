@@ -259,7 +259,9 @@ export function tidyMath(math) {
     if (c === "\n" && d === 0) { s = s.trimEnd() + " "; while (/[ \t]/.test(math[k + 1] ?? "")) k++; }
     else s += c;
   }
-  const listy = topLevel(s, ",");
+  // A list of actions has commas outside brackets; the commas of a `for` or `with` clause don't count
+  // (T(x, y) for x = [1...3], y = [1...2]{c} is one drawing, whose restriction stays at the end).
+  const listy = topLevel(beforeClause(s), ",");
   for (let guard = 0; guard < 1000; guard++) {
     let lifted = false;
     for (let k = 0, depth = 0; k < s.length; k++) {
@@ -293,6 +295,16 @@ export function tidyMath(math) {
       break;
     }
     if (!lifted) return s;
+  }
+  return s;
+}
+
+/** s up to its first `for` or `with` outside every bracket. */
+function beforeClause(s) {
+  for (let k = 0, d = 0; k < s.length; k++) {
+    const c = s[k];
+    if ("([{".includes(c)) d++; else if (")]}".includes(c)) d--;
+    else if (d === 0 && /\s/.test(c) && /^\s(for|with)\s/.test(s.slice(k))) return s.slice(0, k);
   }
   return s;
 }
