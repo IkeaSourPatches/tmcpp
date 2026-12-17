@@ -1,7 +1,8 @@
 // The TMC++ editor in the panel: CodeMirror 6 with TMC++ highlighting, compile errors as
 // squiggles, and autocomplete. createEditor returns an object shaped like the old <textarea>
 // (value, focus, setSelectionRange, addEventListener...) so the rest of the panel is unchanged.
-import { EditorState, Prec } from "@codemirror/state";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
+import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, hoverTooltip, Decoration, ViewPlugin } from "@codemirror/view";
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, bracketMatching, indentOnInput } from "@codemirror/language";
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from "@codemirror/commands";
@@ -268,13 +269,15 @@ const derivatives = ViewPlugin.fromClass(class {
  */
 export function createEditor(parent, { value = "", run, check, libraries = () => ({}), notify }) {
   const inputs = new Set();
+  const editing = new Compartment();
+  const local = [history(), keymap.of(historyKeymap)];
   let silent = false;
   const view = new EditorView({
     parent,
     state: EditorState.create({
       doc: value,
       extensions: [
-        lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), drawSelection(), history(),
+        lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), drawSelection(), editing.of(local),
         bracketMatching(), closeBrackets(), indentOnInput(), search({ top: true }),
         tmcpp, syntaxHighlighting(highlight), theme, EditorState.tabSize.of(2),
         autocompletion({ override: [completer(libraries)], icons: false }),
@@ -295,7 +298,7 @@ export function createEditor(parent, { value = "", run, check, libraries = () =>
           { key: "F2", run: (v) => renameAt(v, libraries, notify) },
           { key: "Shift-Alt-f", run: formatDoc },
         ])),
-        keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
+        keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...completionKeymap, indentWithTab]),
         EditorView.updateListener.of((u) => { if (u.docChanged && !silent) for (const fn of inputs) fn(new Event("input")); }),
         // A dropped file is opened by the panel, not pasted in as text.
         EditorView.domEventHandlers({
@@ -322,6 +325,13 @@ export function createEditor(parent, { value = "", run, check, libraries = () =>
       silent = true; // like a textarea: setting the value isn't an input event
       view.dispatch({ changes: { from: 0, to: doc().length, insert: text } });
       silent = false;
+    },
+    // Attach after replacing the old document so none of it enters Yjs. During
+    // collaboration, undo tracks only this editor's transactions. No awareness.
+    bindSource(text) {
+      if (text && this.value !== text.toString()) this.value = text.toString();
+      view.dispatch({ effects: editing.reconfigure(text
+        ? [yCollab(text, null), keymap.of(yUndoManagerKeymap)] : local) });
     },
     get selectionStart() { return view.state.selection.main.from; },
     get selectionEnd() { return view.state.selection.main.to; },

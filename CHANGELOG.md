@@ -4,6 +4,7 @@
 
 ### Added
 
+- [Edit together in the Desmos panel](docs/multiuser.md) with **Share**. Exchange an offer and answer for each member. Everyone edits the same source and runs a local live graph.
 - `new X(...) as k collapsed` starts the instance folder closed. From graph keeps `collapsed` on the `new` line.
 
 ### Fixed

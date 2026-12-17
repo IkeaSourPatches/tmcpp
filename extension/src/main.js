@@ -7,6 +7,7 @@ import { decodeSource } from "../../src/decode.js";
 import { restoreGreek } from "../../src/greek.js";
 import { assignIds, buildMeta, metaItem, metaText, readMeta, META_ID } from "../../src/meta.js";
 import { createLibrary, libraryCss, ask } from "./library.js";
+import { mountSharing, shareCss } from "./share.js";
 import { createEditor } from "./editor.js";
 import { planUpdate, keepUserState, snapshot } from "../../src/live.js";
 
@@ -72,7 +73,7 @@ const css = `
 
 function mount(Calc, Desmos) {
   const style = document.createElement("style");
-  style.textContent = css + libraryCss;
+  style.textContent = css + libraryCss + shareCss;
   document.head.append(style);
 
   const toggle = Object.assign(document.createElement("button"), { id: "tmcpp-toggle", textContent: "TMC++" });
@@ -97,7 +98,11 @@ function mount(Calc, Desmos) {
         <button id="tmcpp-example" role="menuitem">Load example <span>replaces text</span></button>
       </div>
       <input type="file" id="tmcpp-file" accept=".tmcpp,.txt,text/plain" hidden></div>
-    <div id="tmcpp-info"></div>
+    <div id="tmcpp-context">
+      <div id="tmcpp-info"></div>
+      <button id="tmcpp-share" aria-expanded="false" aria-controls="tmcpp-sharing">Share</button>
+    </div>
+    <div id="tmcpp-sharing" hidden></div>
     <div id="tmcpp-lib" hidden></div>
     <div id="tmcpp-link" hidden>
       <p>Status: <span class="state">Not linked</span></p>
@@ -285,7 +290,12 @@ function mount(Calc, Desmos) {
   // ---- live editing (M21): recompile after a pause, changing only what changed ----
   const liveBtn = panel.querySelector("#tmcpp-live");
   let live = localStorage.getItem("tmcpp:live") === "1", liveTimer = null;
-  const showLive = () => { liveBtn.classList.toggle("on", live); liveBtn.setAttribute("aria-pressed", String(live)); };
+  let sharing = false;
+  const showLive = () => {
+    liveBtn.disabled = sharing;
+    liveBtn.classList.toggle("on", live || sharing);
+    liveBtn.setAttribute("aria-pressed", String(live || sharing));
+  };
   function liveRun() {
     const b = build();
     if (!b) return; // the problems are listed; the graph stays as it was
@@ -313,9 +323,21 @@ function mount(Calc, Desmos) {
     else report([], "Live editing off: Ctrl+Enter compiles.");
   };
   src.addEventListener("input", () => {
-    if (!live) return;
+    if (!live && !sharing) return;
     clearTimeout(liveTimer);
-    liveTimer = setTimeout(liveRun, 600);
+    liveTimer = setTimeout(() => { liveTimer = null; liveRun(); }, 600);
+  });
+  const leaveSession = mountSharing(panel, src, (text) => {
+    // Use the same local live path for both editors. Keep the user's Live
+    // preference for when this session ends.
+    sharing = !!text;
+    src.bindSource(text);
+    showLive();
+    if (sharing) {
+      clearTimeout(liveTimer);
+      liveTimer = null;
+      liveRun();
+    }
   });
   showLive();
 
@@ -524,6 +546,9 @@ function mount(Calc, Desmos) {
 
   const onGraphMaybeChanged = () => {
     if (location.pathname !== lastPath) {
+      // Never publish another graph's saved source into the current session.
+      leaveSession();
+      clearTimeout(liveTimer);
       const from = lastPath;
       lastPath = location.pathname;
       lastCompiled = null; // another graph: live editing starts over with a full load
@@ -548,6 +573,7 @@ function mount(Calc, Desmos) {
     }
   };
 
+  window.addEventListener("pagehide", leaveSession);
   let pending = null;
   const soon = () => { clearTimeout(pending); pending = setTimeout(onGraphMaybeChanged, 300); };
   Calc.observeEvent("change.tmcpp", soon);
