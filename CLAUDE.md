@@ -14,6 +14,7 @@ node src/cli.js check file.tmcpp             # compile + DesModder's parser
 node src/cli.js check file.tmcpp --runtime   # also load it in real Desmos (needs Chrome or Edge)
 npm run build:ext                            # rebuild extension/dist after changing extension/src or src/
 npm run build:docs                           # regenerate the syntax contents after adding a docs heading
+npm run site:build                           # build the docs site (site/, published from main by pages.yml)
 ```
 
 ## Where things are

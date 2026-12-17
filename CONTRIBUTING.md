@@ -40,7 +40,7 @@ Four interfaces share one compiler, so the costly bugs come from two parts readi
 | Editors and the graph link | [`src/language.js`](src/language.js) and [`src/symbols.js`](src/symbols.js) serve both the browser panel and VS Code; [`src/link.js`](src/link.js) connects local tools to the Desmos tab. | Try imported definitions, switching documents, rejected updates and slow responses. |
 | User interfaces | The [browser panel](extension/src/main.js), [VS Code](vscode/src/extension.js), the [CLI](src/cli.js) and the [MCP server](src/mcp.js). | Keep file access, browser state, arguments and presentation in their own interface, not in the shared code. |
 | Libraries and examples | [`library/std/`](library/std) holds the built-in libraries; [`examples/`](examples) holds graphs, some with a compiled `.tmc` next to them. | Edit the library source and run `npm run build:std`. The tests check the bundle and the compiled companions. |
-| Docs and releases | The [syntax guide](docs/syntax/README.md), the [build tools](tools), [CI](.github/workflows/ci.yml) and the [release guide](docs/release.md). | Run `npm run build:docs` after changing headings. For a release, check the versions in every package, the browser ZIP and the VS Code bundle. |
+| Docs and releases | The [syntax guide](docs/syntax/README.md) and the [docs site](site) built from it, the [build tools](tools), [CI](.github/workflows/ci.yml) and the [release guide](docs/release.md). | Run `npm run build:docs` after changing headings, and `npm run site:build` if you changed the site. For a release, check the versions in every package, the browser ZIP and the VS Code bundle. |
 
 ## Making a change
 

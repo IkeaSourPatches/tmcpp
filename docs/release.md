@@ -9,10 +9,10 @@ A release ships four things from one tag: the npm package, the browser extension
 3. Commit, push, then create the GitHub release, which makes the tag:
 
    ```sh
-   gh release create v0.3.0 release/tmcpp-extension-0.3.0.zip vscode/tmcpp-0.3.0.vsix --title "v3 (0.3.0)" --notes-file <notes>
+   gh release create v<version> release/tmcpp-extension-<version>.zip vscode/tmcpp-<version>.vsix --title "<version>" --notes-file <notes>
    ```
 
-   With the workflow below in place, publishing the release publishes everywhere else. Without it, publish by hand: `npm publish` (after `npm login`), the VS Code extension from `vscode/` as below, and the zip in the Chrome Web Store dashboard.
+   The notes are that version's section of `CHANGELOG.md`. With the workflow below in place, publishing the release publishes everywhere else; npm waits until you approve the staged version on npmjs.com, and the Chrome Web Store step only works once its secrets are set (until then it fails on its own, the other stores still publish, and you upload the release's zip in the dashboard by hand). Without it, publish by hand: `npm publish` (after `npm login`), the VS Code extension from `vscode/` as below, and the zip in the Chrome Web Store dashboard.
 
    Never type a token on the command line: it stays in your shell history. Both tools read it from an environment variable, which you can fill from the clipboard (PowerShell shown; in bash, `VSCE_PAT=$(pbpaste) npx @vscode/vsce publish` on a Mac):
 
@@ -22,6 +22,8 @@ A release ships four things from one tag: the npm package, the browser extension
    $env:OVSX_PAT = Get-Clipboard; npx ovsx publish; Remove-Item Env:OVSX_PAT
    ```
 
+The docs site isn't part of a release: it redeploys from `main` on every push (`.github/workflows/pages.yml`).
+
 Store images and icons: `node tools/store-assets.js` (after `npm run build:ext`). The listing text is in `store/listing.md`.
 
 ## The first Chrome Web Store upload (once, by hand)
@@ -29,7 +31,7 @@ Store images and icons: `node tools/store-assets.js` (after `npm run build:ext`)
 The store API can only update an item that already exists, so the first version goes through the dashboard:
 
 1. Register as a Chrome Web Store developer at https://chrome.google.com/webstore/devconsole (a one-time fee).
-2. **New item**, upload `release/tmcpp-extension-0.3.0.zip`.
+2. **New item**, upload `release/tmcpp-extension-<version>.zip`.
 3. Fill in the Store listing and Privacy practices tabs from `store/listing.md`, and submit for review.
 4. Note the item's ID (the 32 letters in its URL): that is `CWS_EXTENSION_ID` below.
 

@@ -106,7 +106,7 @@ export default defineConfig({
     '**/dist/**',
     '**/cache/**',
     '*.md', // root README, CHANGELOG, CLAUDE, CONTRIBUTING, ...
-    'docs/*.md', // docs/syntax.md, docs/release.md, docs/milestones-v1-v2.md
+    'docs/*.md', // docs/syntax.md, docs/release.md, docs/milestones-v1-v3.md
     '.github/**',
     'design/**',
     'release/**',

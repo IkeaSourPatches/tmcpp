@@ -11,6 +11,8 @@
 
 The name is a nod to C++, which started life as "C with Classes".
 
+**Docs:** the syntax reference is at [ikeasourpatches.github.io/tmcpp](https://ikeasourpatches.github.io/tmcpp/), built from [`docs/syntax/`](docs/syntax/README.md).
+
 [![EVENT HORIZON: a black hole poster drawn entirely with equations in TMC++, plasma orbiting a lensed accretion disk](docs/event-horizon-2.gif)](docs/event-horizon-2.webp)
 
 *`examples/event-horizon-2.tmcpp`, written by ChatGPT in TMC++ 0.3, in 91 lines. One `DiskImage` component draws each image of the disk as a grid of coloured polygons (about 22,000 in all); a `Streak` macro and two `filter` lambdas put orbiting plasma in front of and behind the shadow; `for` loops stack the scattered light. Click for the full-resolution still. It is heavy: about a second per frame in Desmos.* [See Desmos graph.](https://www.desmos.com/calculator/fit9zkoyov)
@@ -274,23 +276,13 @@ v3 (0.3.x) is the current release, now 0.3.2, and the browser extension is on th
 
 | Milestone | State |
 | --- | --- |
-| M1 to M11: v1 and v2, the line compiler through components, round trips, `if` and the v2 release | done, see [the earlier milestones](docs/milestones-v1-v2.md) |
-| M12 [libraries](docs/syntax/libraries.md): `import`, the Library panel, GitHub imports, built-in `std/styles`, `std/ui`, `std/shapes`, `std/easing`, `std/3d`, `std/color`, `std/orbits` | done |
-| M13 npm CLI: `tmcpp check`, `tmcpp preview` | done |
-| M14 [MCP server](#mcp-server) with the Desmos tab link | done (the eval of how well AI models write it is shelved) |
-| M15 Chrome Web Store, and publishing from CI: the v3 release, 0.3.0 | done |
-| M16 editor smarts: hover docs, member completion, go to definition, rename, `tmcpp fmt`, in the panel and VS Code | done |
-| M17 language additions: `let`, enums, private library names | done |
-| Checks: wrong argument counts and constant parameters at compile time, `check --runtime` in real Desmos, `describe` | done |
-| M18 current Text Mode, bundled: `\|x\|`, regressions, `id` | done |
-| M19 `fill 0` stays clickable | done |
-| M20 [syntax revamp](docs/syntax/macros.md): lambdas, macros, compile-time `for` loops, `while` as a ticker | done |
+| M1 to M20: v1 to v3, from the line compiler, components and round trips through libraries, the CLI, the MCP server, the Chrome Web Store release, editor smarts and the syntax revamp | done, see [the earlier milestones](docs/milestones-v1-v3.md) |
 | M21 live editing (the graph updates as you type, changing only what changed), and VS Code linked to the tab, so with Live Share everyone's graph follows the shared file | done; multiuser directly in the panel is M24 |
 | M22 language fixes after 0.3.1: [`local`](docs/syntax/basics.md#folder-local-helpers-with-local) folder helpers, [`&&`, `\|\|`, `!`](docs/syntax/logic.md) as Desmos's own `and` / `or`, `d/dx` and a bare `f'`, `a_{1}` subscripts, names defined twice caught at compile time | done |
 | M23 Desmos Geometry: compile TMC++ to the [Geometry tool](https://www.desmos.com/geometry) (points, constructions, transformations), and From graph back | planned |
 | M24 direct multiuser: several people editing the same TMC++ in the panel at once, without VS Code and Live Share | planned |
 | M25 panel editor: the selection showed on the wrong rows (the cursor's row hid it), so copy and paste missed | done |
-| M26 [From graph](docs/syntax/round-trip.md#recovering-loops-in-hand-made-graphs) | numeric `for` loops with ranges or explicit values implemented. List expressions, macros and components remain planned |
+| M26 [From graph](docs/syntax/round-trip.md#recovering-loops-in-hand-made-graphs) on hand-made graphs | numeric `for` loops (opt-in), plain names, `sum(... from ...)`, restrictions, regressions, and only the colours and styles that differ from Desmos's defaults are implemented. List expressions, macros and components remain planned |
 | M27 a [Desmos preview inside VS Code](#vs-code) | linked snapshots and refresh implemented. Graph interaction stays in Desmos |
 | M28 [`std/io`](docs/syntax/libraries.md#stdio-text-and-keyboards): text as geometry with `codes("...")` and `print`, an on-screen keyboard, a wrapping `TextBox`, a gamepad `Controller` and `bell` | done |
 

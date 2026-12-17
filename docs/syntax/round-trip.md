@@ -15,7 +15,7 @@ The extension's **From graph** button turns a graph back into TMC++, using the m
 | In the graph | Comes back as |
 | --- | --- |
 | a line you haven't touched | exactly what you wrote (math and tail) |
-| a line you restyled in Desmos | its classes plus only what changed, e.g. `.curve width 5` |
+| a line you restyled in Desmos | its classes plus only what changed, e.g. `.curve width 5`, including a colour you picked, even another palette colour (`#orange`). Values that draw exactly like Desmos's defaults (width 2.5, opacity 1, point size 8, fill 0.4) are left out |
 | math you edited in Desmos | the new math converted to TMC, with your tail |
 | a slider whose bounds you changed | regenerated `[min : max : step]` and playback tokens |
 | an item you added in Desmos | its math and any styling, without Desmos's automatic colour |
