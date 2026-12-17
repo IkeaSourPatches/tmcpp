@@ -280,7 +280,7 @@ v3 (0.3.x) is the current release, now 0.3.2, and the browser extension is on th
 | M21 live editing (the graph updates as you type, changing only what changed), and VS Code linked to the tab, so with Live Share everyone's graph follows the shared file | done; multiuser directly in the panel is M24 |
 | M22 language fixes after 0.3.1: [`local`](docs/syntax/basics.md#folder-local-helpers-with-local) folder helpers, [`&&`, `\|\|`, `!`](docs/syntax/logic.md) as Desmos's own `and` / `or`, `d/dx` and a bare `f'`, `a_{1}` subscripts, names defined twice caught at compile time | done |
 | M23 Desmos Geometry: compile TMC++ to the [Geometry tool](https://www.desmos.com/geometry) (points, constructions, transformations), and From graph back | planned |
-| M24 direct multiuser: several people editing the same TMC++ in the panel at once, without VS Code and Live Share | planned |
+| M24 [direct multiuser editing in the panel](docs/multiuser.md) | Milestone 1 implemented. Hosts and members exchange codes and edit shared source with local graphs. |
 | M25 panel editor: the selection showed on the wrong rows (the cursor's row hid it), so copy and paste missed | done |
 | M26 [From graph](docs/syntax/round-trip.md#recovering-loops-in-hand-made-graphs) on hand-made graphs | numeric `for` loops (opt-in), plain names, `sum(... from ...)`, restrictions, regressions, and only the colours and styles that differ from Desmos's defaults are implemented. List expressions, macros and components remain planned |
 | M27 a [Desmos preview inside VS Code](#vs-code) | linked snapshots and refresh implemented. Graph interaction stays in Desmos |
