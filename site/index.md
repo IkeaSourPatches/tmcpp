@@ -30,4 +30,17 @@ features:
     link: https://marketplace.visualstudio.com/items?itemName=IkeaSourPatches.tmcpp
 ---
 
-<HeroDemo />
+<HeroDemo>
+
+```tmcpp
+// examples/solar-system.tmcpp — the Sun's corona
+folder "Solar corona" {
+  G_a(x, y) = arctan(y - G_y, x - G_x)
+  G_w(x, y) = 1 + 0.035 sin(9 G_a(x, y) + 0.7) + 0.065 cos(3 G_a(x, y) - 0.9)
+  sqrt((x - G_x)^2 + (y - G_y)^2) < G_r * [3.4, 3.21 ... 1.12] * G_w(x, y) #d95726 fill 0.028
+  sqrt((x - G_x)^2 + (y - G_y)^2) < G_r * [2.22, 2.12 ... 1.02] * G_w(x, y) #f18532 fill 0.058
+  sqrt((x - G_x)^2 + (y - G_y)^2) < G_r * [1.35, 1.31 ... 0.99] * G_w(x, y) #ffa850 fill 0.09
+}
+```
+
+</HeroDemo>

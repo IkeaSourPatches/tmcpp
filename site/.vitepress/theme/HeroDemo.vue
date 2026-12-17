@@ -1,12 +1,4 @@
 <script setup>
-const code = `// examples/solar-system.tmcpp — the Sun's corona
-folder "Solar corona" {
-  G_a(x, y) = arctan(y - G_y, x - G_x)
-  G_w(x, y) = 1 + 0.035 sin(9 G_a(x, y) + 0.7) + 0.065 cos(3 G_a(x, y) - 0.9)
-  sqrt((x - G_x)^2 + (y - G_y)^2) < G_r * [3.4, 3.21 ... 1.12] * G_w(x, y) #d95726 fill 0.028
-  sqrt((x - G_x)^2 + (y - G_y)^2) < G_r * [2.22, 2.12 ... 1.02] * G_w(x, y) #f18532 fill 0.058
-  sqrt((x - G_x)^2 + (y - G_y)^2) < G_r * [1.35, 1.31 ... 0.99] * G_w(x, y) #ffa850 fill 0.09
-}`
 
 const image = new URL('../../../docs/solar-system.png', import.meta.url).href
 </script>
@@ -15,7 +7,7 @@ const image = new URL('../../../docs/solar-system.png', import.meta.url).href
   <section class="hero-demo">
     <div class="hero-demo-card">
       <div class="hero-demo-label">TMC++</div>
-      <pre class="hero-demo-code"><code>{{ code }}</code></pre>
+      <div class="hero-demo-code"><slot /></div>
     </div>
     <figure class="hero-demo-figure">
       <img
@@ -59,13 +51,17 @@ const image = new URL('../../../docs/solar-system.png', import.meta.url).href
 }
 
 .hero-demo-code {
-  margin: 0;
-  padding: 16px 20px;
-  overflow-x: auto;
-  font-family: var(--vp-font-family-mono);
   font-size: 13px;
-  line-height: 1.7;
-  color: var(--vp-c-text-1);
+}
+
+/* The highlighted block from index.md: flush inside the card, which has its own label. */
+.hero-demo-code :deep(div[class*='language-']) {
+  margin: 0 !important;
+  border-radius: 0;
+  background: transparent;
+}
+.hero-demo-code :deep(span.lang) {
+  display: none;
 }
 
 .hero-demo-figure {
